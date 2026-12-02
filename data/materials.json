@@ -1,0 +1,84 @@
+{
+  "plywood": {
+    "densityKgM3": 650,
+    "thicknesses": [4, 6, 9, 12, 15, 18, 21, 24, 27, 30],
+    "sheets": [
+      { "w": 1525, "l": 1525 },
+      { "w": 1220, "l": 2440 },
+      { "w": 1250, "l": 2500 },
+      { "w": 1500, "l": 1500 },
+      { "w": 1220, "l": 1220 },
+      { "w": 762, "l": 1525 }
+    ]
+  },
+  "brands": [
+    {
+      "id": "vibrafoam",
+      "name": "Vibrafoam",
+      "grades": [
+        {
+          "id": "SD10", "name": "SD 10", "color": "#e05a5a",
+          "sigStat": 0.010, "sigDyn": 0.016, "sigPeak": 0.50,
+          "eStat": 0.048, "eDyn": 0.144, "gStat": 0.04, "gDyn": 0.09,
+          "loss": 0.25, "hard10": 0.011,
+          "sheets": [{ "w": 500, "l": 2000 }, { "w": 1000, "l": 2000 }]
+        },
+        {
+          "id": "SD16", "name": "SD 16", "color": "#f08a8a",
+          "sigStat": 0.016, "sigDyn": 0.026, "sigPeak": 0.70,
+          "eStat": 0.111, "eDyn": 0.328, "gStat": 0.07, "gDyn": 0.14,
+          "loss": 0.24, "hard10": 0.018,
+          "sheets": [{ "w": 500, "l": 2000 }, { "w": 1000, "l": 2000 }]
+        },
+        {
+          "id": "SD26", "name": "SD 26", "color": "#ff9a3c",
+          "sigStat": 0.026, "sigDyn": 0.040, "sigPeak": 1.00,
+          "eStat": 0.129, "eDyn": 0.443, "gStat": 0.09, "gDyn": 0.17,
+          "loss": 0.22, "hard10": 0.026,
+          "sheets": [{ "w": 500, "l": 2000 }, { "w": 1000, "l": 2000 }]
+        },
+        {
+          "id": "SD40", "name": "SD 40", "color": "#ffd24a",
+          "sigStat": 0.040, "sigDyn": 0.064, "sigPeak": 2.00,
+          "eStat": 0.316, "eDyn": 0.743, "gStat": 0.13, "gDyn": 0.24,
+          "loss": 0.15, "hard10": 0.046,
+          "sheets": [{ "w": 500, "l": 2000 }, { "w": 1000, "l": 2000 }]
+        }
+      ]
+    },
+    {
+      "id": "sylomer",
+      "name": "Sylomer",
+      "grades": [
+        {
+          "id": "SR11", "name": "SR 11", "color": "#e8d44d",
+          "sigStat": 0.011, "sigDyn": 0.016, "sigPeak": 0.50,
+          "eStat": 0.06, "eDyn": 0.20, "gStat": 0.04, "gDyn": 0.10,
+          "loss": 0.25, "hard10": 0.010,
+          "sheets": [{ "w": 400, "l": 1500 }, { "w": 800, "l": 1500 }]
+        },
+        {
+          "id": "SR18", "name": "SR 18", "color": "#f0a04b",
+          "sigStat": 0.018, "sigDyn": 0.023, "sigPeak": 0.75,
+          "eStat": 0.08, "eDyn": 0.29, "gStat": 0.06, "gDyn": 0.12,
+          "loss": 0.23, "hard10": 0.020,
+          "sheets": [{ "w": 400, "l": 1500 }, { "w": 800, "l": 1500 }]
+        },
+        {
+          "id": "SR28", "name": "SR 28", "color": "#4d86ff",
+          "sigStat": 0.028, "sigDyn": 0.037, "sigPeak": 1.00,
+          "eStat": 0.13, "eDyn": 0.42, "gStat": 0.07, "gDyn": 0.14,
+          "loss": 0.21, "hard10": 0.030,
+          "sheets": [{ "w": 400, "l": 1500 }, { "w": 800, "l": 1500 }]
+        },
+        {
+          "id": "SR42", "name": "SR 42", "color": "#f06a8a",
+          "sigStat": 0.042, "sigDyn": 0.057, "sigPeak": 1.50,
+          "eStat": 0.22, "eDyn": 0.60, "gStat": 0.09, "gDyn": 0.17,
+          "loss": 0.18, "hard10": 0.050,
+          "sheets": [{ "w": 400, "l": 1500 }, { "w": 800, "l": 1500 }]
+        }
+      ]
+    }
+  ]
+}

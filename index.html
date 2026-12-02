@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Планировщик барабанного подиума</title>
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div>
+      <div class="eyebrow">drum podium planner</div>
+      <h1>Подиум под электронные барабаны</h1>
+      <p class="sub">Введите размеры и вес — инструмент подберёт материал, раскладку, крой и план сборки.</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" id="btnExport">Экспорт JSON</button>
+      <label class="btn ghost file">Импорт JSON<input type="file" id="fileImport" accept=".json,application/json"></label>
+      <button class="btn ghost danger" id="btnReset">Сброс</button>
+    </div>
+  </div>
+</header>
+
+<nav class="steps" id="stepsNav">
+  <button data-step="intro" class="active">1. Введение</button>
+  <button data-step="inputs">2. Размеры</button>
+  <button data-step="weights">3. Веса</button>
+  <button data-step="results">4. Материалы</button>
+  <button data-step="options">5. Опции</button>
+  <button data-step="output">6. Результат</button>
+</nav>
+
+<main class="wrap">
+  <section class="panel active" id="panel-intro">
+    <div class="card">
+      <h2>Что это и зачем</h2>
+      <p>Подиум — это масса на упругой пене. Он не удаляет вибрацию, а снижает её передачу в пол выше определённой частоты. Чем ниже собственная частота <b>fn</b>, тем лучше изоляция, но тем больше нужна площадь или толщина пены.</p>
+      <p>Инструмент перебирает марки Vibrafoam и Sylomer, толщины фанеры и пены, число и размеры опор. Показывает три варианта: минимальный расход, лучшую изоляцию и баланс. Ниже — почему иногда лучше чуть больше материала, а не самый дешёвый вариант.</p>
+      <p class="muted">Всё считается в браузере. Данные не уходят на сервер; проект можно сохранить в JSON.</p>
+      <button class="btn primary" data-next="inputs">Начать</button>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-inputs">
+    <div class="card">
+      <h2>Размеры подиума</h2>
+      <p class="muted">Длина и ширина — из стандартных форматов листов. Высота, толщина фанеры и раскладка будут рассчитаны.</p>
+      <div class="grid2">
+        <label>Длина, мм<select id="inL"></select></label>
+        <label>Ширина, мм<select id="inW"></select></label>
+      </div>
+      <div class="hint">Максимум 1525×1525: верхний лист должен выйти из одного стандартного листа.</div>
+      <div class="row-actions"><button class="btn ghost" data-prev="weights">Назад</button><button class="btn primary" data-next="weights">Далее</button></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-weights">
+    <div class="card">
+      <h2>Веса</h2>
+      <p class="muted">Вес барабанщика — расчётный и максимальный. Установка и стул — суммарно; раскладка по умолчанию масштабируется под размер подиума.</p>
+      <div class="grid2">
+        <label>Барабанщик, кг<input type="number" id="inDrummer" min="40" max="150" value="90"></label>
+        <label>Максимальный вес, кг<input type="number" id="inMaxDrummer" min="40" max="150" value="110"></label>
+        <label>Установка, кг<input type="number" id="inKit" min="5" max="80" value="22"></label>
+        <label>Стул, кг<input type="number" id="inStool" min="0" max="30" value="8"></label>
+      </div>
+      <label class="mt">Пресет установки
+        <select id="inPreset">
+          <option value="alesis">Alesis Nitro Pro — 22 кг</option>
+          <option value="roland">Roland TD-17 — 25 кг</option>
+          <option value="nux">NUX DM-8 — 24 кг</option>
+          <option value="custom">Свои значения</option>
+        </select>
+      </label>
+      <div class="row-actions"><button class="btn ghost" data-prev="inputs">Назад</button><button class="btn primary" id="btnCalc">Рассчитать</button></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-results">
+    <div class="card">
+      <div class="card-head"><div><h2>Подходящие материалы</h2><p class="muted">Топ-3 по расходу, изоляции и балансу. Нажмите на вариант, чтобы выбрать.</p></div><button class="btn ghost" id="btnRecalc">Пересчитать</button></div>
+      <div id="results" class="results"></div>
+      <div id="resultDetails" class="details"></div>
+      <div class="row-actions"><button class="btn ghost" data-prev="weights">Назад</button><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-next="output">К результату</button><button class="btn primary" data-next="options">К опциям</button></div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-options">
+    <div class="card">
+      <h2>Дополнительно</h2>
+      <p class="muted">Опции влияют на массу, прочность и состав закупки. После изменения нажмите «Пересчитать».</p>
+      <div class="opt-grid">
+        <label class="check"><input type="checkbox" id="optSplit"> Разборный подиум</label>
+        <label class="check"><input type="checkbox" id="optCld" checked> CLD-демпфер</label>
+        <label>CLD, мм<select id="optCldThk"><option>2</option><option selected>2.5</option><option>3</option></select></label>
+        <label>Покрытие CLD, %<select id="optCldCover"><option>50</option><option selected>60</option><option>75</option></select></label>
+        <label class="check"><input type="checkbox" id="optFelt" checked> Войлок в полости</label>
+        <label>Войлок, мм<select id="optFeltThk"><option selected>10</option><option>15</option></select></label>
+        <label>Целевой fn, Гц<select id="optFn"><option>18</option><option selected>20</option><option>22</option></select></label>
+      </div>
+      <div class="hint" id="splitHint"></div>
+      <div class="row-actions"><button class="btn ghost" data-prev="results">Назад</button><button class="btn primary" id="btnApplyOptions">Пересчитать</button></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-output">
+    <div class="card">
+      <div class="tabs" id="outTabs">
+        <button class="active" data-out="model">3D</button>
+        <button data-out="cut">Крой и STL</button>
+        <button data-out="plan">План</button>
+        <button data-out="buy">Закупка</button>
+        <button data-out="data">JSON</button>
+      </div>
+      <div class="out active" id="out-model">
+        <div class="viewer" id="main3d"></div>
+        <div class="row-actions" style="justify-content:flex-start"><button class="btn ghost" id="btnMainExplode">Разнести слои</button></div>
+        <p class="muted small" id="modelCaption"></p>
+      </div>
+      <div class="out" id="out-cut">
+        <div class="viewer" id="cut3d"></div>
+        <div class="viewer" id="split3d" style="margin-top:12px"></div>
+        <div class="stl-row" id="stlRow"></div>
+        <div class="row-actions"><button class="btn ghost" id="btnCutSvg">SVG кроя</button><button class="btn ghost" id="btnCutDxf">DXF кроя</button><button class="btn ghost" id="btnCutPrint">Печать кроя</button></div>
+        <p class="muted small">STL: втулка h (номинал; проверьте по фактической толщине опор), угловой упор, верхняя накладка, кондуктор. Кондуктор — втулки Ø10.2/11.2/12.2. Разборный вариант влияет на конструктив и закупку; акустический расчёт — по монолиту.</p>
+      </div>
+      <div class="out" id="out-plan">
+        <div id="plan"></div>
+        <button class="btn ghost" id="btnPrint">Печать / PDF</button>
+      </div>
+      <div class="out" id="out-buy">
+        <div id="buy" class="buy"></div>
+        <div class="row-actions"><button class="btn ghost" id="btnCsv">CSV</button><button class="btn ghost" id="btnPrices">Показать цены (JSON)</button></div>
+        <textarea id="pricesBox" class="jsonbox" hidden></textarea>
+        <div class="row-actions"><button class="btn ghost" id="btnPricesApply">Применить цены</button></div>
+      </div>
+      <div class="out" id="out-data">
+        <p class="muted">Экспорт/импорт состояния: размеры, веса, материал, опции, расчёты, закупка, прогресс.</p>
+        <textarea id="jsonBox" class="jsonbox" spellcheck="false"></textarea>
+        <div class="row-actions"><button class="btn primary" id="btnJsonApply">Импортировать из текста</button></div>
+      </div>
+      <div class="row-actions"><button class="btn ghost" data-prev="options">Назад</button><button class="btn ghost" data-next="intro">В начало</button></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
