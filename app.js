@@ -330,6 +330,32 @@ function buildMain3D(c, host) {
   $('#modelCaption').textContent = `${c.brand} ${c.gradeName} · ${c.padCount} опор · H ${c.height} мм · fn ${c.fn.toFixed(2)} Гц`;
 }
 
+let cutView = null, splitView = null;
+function zoomView(ref, factor) {
+  if (!ref) return;
+  const dir = new THREE.Vector3().subVectors(ref.camera.position, ref.controls.target).normalize();
+  ref.camera.position.copy(ref.controls.target).addScaledVector(dir, ref.base * factor);
+  ref.controls.update();
+}
+function dimensionLine(scene, x1, z1, x2, z2, text, color = '#ffd166', y = 0.55) {
+  const g = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(x1, y, z1), new THREE.Vector3(x2, y, z2)
+  ]);
+  scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: .9 })));
+  const l = labelSprite(text, color, 3.4);
+  l.position.set((x1 + x2) / 2, y + 3, (z1 + z2) / 2); scene.add(l);
+}
+function plateWithHole(w, d, h, hole) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-w / 2, -d / 2); shape.lineTo(w / 2, -d / 2);
+  shape.lineTo(w / 2, d / 2); shape.lineTo(-w / 2, d / 2); shape.closePath();
+  const p = new THREE.Path(); p.absarc(0, 0, hole / 2, 0, Math.PI * 2, true);
+  shape.holes.push(p);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, steps: 1 });
+  geo.rotateX(-Math.PI / 2);
+  return geo;
+}
+
 function buildCut3D(c, host) {
   if (cleanupCut) cleanupCut();
   const nest = getNesting(c);
@@ -342,9 +368,19 @@ function buildCut3D(c, host) {
       addBox(scene, p.w / 10 - 0.1, c.layerThk / 10, p.h / 10 - 0.1, mat,
         (p.x + p.w / 2 - sheet.w / 2) / 10, c.layerThk / 20 + 0.25, (p.y + p.h / 2 - sheet.l / 2) / 10);
     });
+    // размерная сетка 50 мм + габариты листа
+    const gs = [];
+    for (let x = -L / 2; x <= L / 2 + 0.01; x += 5) gs.push(x, 0.03, -W / 2, x, 0.03, W / 2);
+    for (let z = -W / 2; z <= W / 2 + 0.01; z += 5) gs.push(-L / 2, 0.03, z, L / 2, 0.03, z);
+    const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gs, 3));
+    scene.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: 0x5ab0ff, transparent: true, opacity: .35 })));
+    dimensionLine(scene, -L / 2, -W / 2 - 3, L / 2, -W / 2 - 3, `${sheet.w}`);
+    dimensionLine(scene, L / 2 + 3, -W / 2, L / 2 + 3, W / 2, `${sheet.l}`);
     const r = Math.max(L, W);
     camera.position.set(r * 0.8, r * 0.8, r * 1.1);
     controls.target.set(0, 0, 0);
+    cutView = { camera, controls, base: camera.position.distanceTo(controls.target) };
+    const z = document.getElementById('cutZoom'); if (z) z.value = '1';
   });
   const sheet = nest?.sheet || c.grade.sheets[0];
   $('#cutCaption').textContent = `Лист ${sheet.w}×${sheet.l}×${c.layerThk} мм · деталей: ${c.pads.length * c.layers} · листов: ${nest?.sheets?.length || 1}. Жёлтые — опоры; светлая плоскость — сам лист.`;
@@ -370,9 +406,15 @@ function buildSplit3D(c, host) {
     addBox(scene, L, 0.6, 16, matMetal, 0, c.topThk / 10 + 0.4, -off);
     const l1 = labelSprite('ЗАДНИЙ БЛОК', '#ffd166', 4.2); l1.position.set(0, c.topThk / 10 + 7, -W / 3); scene.add(l1);
     const l2 = labelSprite('ПЕРЕДНИЙ БЛОК', '#ffd166', 4.2); l2.position.set(0, c.topThk / 10 + 7, W / 4); scene.add(l2);
+    dimensionLine(scene, -L / 2, -W / 2 - 4, L / 2, -W / 2 - 4, `${Math.round(c.L)}`);
+    dimensionLine(scene, L / 2 + 4, -W / 2, L / 2 + 4, -W / 2 + cut, `${Math.round(cut * 10)}`);
+    dimensionLine(scene, L / 2 + 4, -W / 2 + cut, L / 2 + 4, W / 2, `${Math.round((W - cut) * 10)}`);
+    dimensionLine(scene, -L / 2, W / 2 + 4, -L / 2 + 16, W / 2 + 4, '160', '#c7d0e0');
     const r = Math.max(L, W);
     camera.position.set(r * 0.8, r * 0.9, r * 1.2);
     controls.target.set(0, 0, 0);
+    splitView = { camera, controls, base: camera.position.distanceTo(controls.target) };
+    const z = document.getElementById('splitZoom'); if (z) z.value = '1';
   });
   $('#splitCaption').textContent = `Два блока: ${Math.round(c.L)} мм длина, рез в зазоре. Сверху — стальная накладка 6×160×${Math.round(c.L)} мм, болты M6 и штифты. Только для разборного варианта.`;
 }
@@ -421,19 +463,6 @@ function downloadSTL(geo, name) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-function renderStl(c) {
-  const h = Math.max(20, c.foamT - 0.8);
-  const row = $('#stlRow'); row.replaceChildren();
-  const add = (label, fn) => {
-    const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = label;
-    b.onclick = fn; row.appendChild(b);
-  };
-  add(`Втулка h=${h.toFixed(1)}`, () => downloadSTL(tubeGeo(22, 11, h), `sleeve-h${h.toFixed(1)}.stl`));
-  add('Угловой упор 130×130×H', () => downloadSTL(lGeo(130, 130, c.height, 12), 'corner-guide.stl'));
-  if (state.options.split) add('Накладка 6×160×L', () => downloadSTL(lGeo(c.L, 160, 6, 6), 'top-plate.stl'));
-  [10.2, 11.2, 12.2].forEach(d => add(`Кондуктор Ø${d}`, () => downloadSTL(tubeGeo(30, d, 30), `drill-guide-${d}.stl`)));
-}
-
 let modelCleanups = [];
 function renderModelGrid(c) {
   modelCleanups.forEach(fn => fn()); modelCleanups = [];
@@ -454,9 +483,11 @@ function renderModelGrid(c) {
       const k = 20 / max; mesh.scale.setScalar(k);
       const center = box.getCenter(new THREE.Vector3()).multiplyScalar(k);
       mesh.position.copy(center.multiplyScalar(-1));
-      camera.position.set(topView ? 0 : 28, topView ? 46 : 22, topView ? 0.01 : 34); controls.target.set(0, 0, 0);
+      camera.position.set(topView ? 0 : 28, topView ? 46 : 22, topView ? 0.01 : 34);
+      controls.target.set(0, 0, 0);
     }));
   };
+  addCard('Корпус кондуктора', '50×50×30 мм с гнездом Ø16. В него вставляются сменные втулки; корпус прижимается к листу и держит сверло вертикально.', plateWithHole(50, 50, 30, 16), 'drill-guide-body.stl', matMetal, true);
   addCard(`Втулка h=${hNom.toFixed(1)} мм`, 'Задаёт зазор между листами при прижиме. Временная оснастка: после сборки снимается. STL — номинал, проверьте по фактической толщине опор.', tubeGeo(22, 11, hNom), `sleeve-h${hNom.toFixed(1)}.stl`, matMetal);
   addCard('Угловой упор', '4 шт. Поднимают нижний лист на нужную высоту и направляют верхний при сборке. После склейки убираются.', lGeo(130, 130, c.height, 12), 'corner-guide.stl', matMetal);
   if (state.options.split) addCard('Верхняя накладка', 'Стальная пластина 6×160×L стягивает два блока. Только для разборного варианта; отверстия сверлятся по месту.', new THREE.BoxGeometry(c.L, 6, 160), 'top-plate.stl', matMetal, true);
@@ -679,7 +710,6 @@ function renderOutput() {
   buildMain3D(c, $('#main3d'));
   buildCut3D(c, $('#cut3d'));
   buildSplit3D(c, $('#split3d'));
-  renderStl(c);
   renderModelGrid(c);
   renderPlan(c);
   renderBuy(c);
@@ -730,6 +760,8 @@ function bind() {
     if (!confirm('Сбросить проект?')) return;
     localStorage.removeItem(LS); state = structuredClone(defaults); applyStateToUi(); go('intro'); toast('Сброшено');
   });
+  $('#cutZoom').addEventListener('input', e => zoomView(cutView, +e.target.value));
+  $('#splitZoom').addEventListener('input', e => zoomView(splitView, +e.target.value));
   $('#mainLayers').addEventListener('click', e => {
     const b = e.target.closest('button[data-layer3d]'); if (!b) return;
     const k = b.dataset.layer3d;
