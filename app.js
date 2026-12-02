@@ -211,34 +211,121 @@ function addBox(scene, w, h, d, mat, x, y, z) {
   m.position.set(x, y, z); scene.add(m); return m;
 }
 
+let mainLayerGroups = {};
+let mainPickables = [];
+const mainLayerState = {};
+
+function labelSprite(text, color = '#d0ecff', scale = 2.6) {
+  const font = 64, pad = 16;
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  ctx.font = `600 ${font}px system-ui, sans-serif`;
+  const w = Math.ceil(ctx.measureText(text).width) + pad * 2;
+  c.width = w; c.height = font + pad * 2;
+  const g = c.getContext('2d');
+  g.font = `600 ${font}px system-ui, sans-serif`;
+  g.fillStyle = color; g.textBaseline = 'middle';
+  g.fillText(text, pad, c.height / 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  spr.scale.set((w / (font + pad * 2)) * scale, scale, 1);
+  return spr;
+}
+
 function buildMain3D(c, host) {
   if (cleanupMain) cleanupMain();
-  cleanupMain = mount(host, ({ scene, camera, controls }) => {
+  cleanupMain = mount(host, ({ scene, camera, controls, renderer }) => {
     const L = c.L / 10, W = c.W / 10;
-    const topY = c.bottomThk / 10 + c.foamT / 10 + (state.uiExplode ? 8 : 0);
-    addBox(scene, L, c.bottomThk / 10, W, matWood2, 0, c.bottomThk / 20, 0);
+    const lift = state.uiExplode ? 8 : 0;
+    const topY = c.bottomThk / 10 + c.foamT / 10 + lift;
+    const groups = {};
+    for (const k of ['bottom', 'pads', 'studs', 'cld', 'felt', 'top', 'carpet', 'padgrid', 'studgrid']) {
+      const g = new THREE.Group(); g.name = k; scene.add(g); groups[k] = g;
+    }
+    const pick = [];
+    const add = (g, w, h, d, mat, x, y, z, info) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z); if (info) { m.userData = info; pick.push(m); }
+      g.add(m); return m;
+    };
+    add(groups.bottom, L, c.bottomThk / 10, W, matWood2, 0, c.bottomThk / 20, 0,
+      { name: 'Нижний лист', desc: 'Берёза, распределяет нагрузку и защищает пену.' });
     c.pads.forEach(p => {
       const a = p.a / 10;
-      addBox(scene, a, c.foamT / 10, a, p.a >= c.rear ? matFoam : matFoam2,
-        (p.x - c.L / 2) / 10, c.bottomThk / 10 + c.foamT / 20, (p.y - c.W / 2) / 10);
+      add(groups.pads, a, c.foamT / 10, a, p.a >= c.rear ? matFoam : matFoam2,
+        (p.x - c.L / 2) / 10, c.bottomThk / 10 + c.foamT / 20, (p.y - c.W / 2) / 10,
+        { name: `Опора ${p.a}×${p.a}`, desc: `Пена ${c.brand} ${c.gradeName}, ${c.layerThk} мм × ${c.layers}. Задаёт fn и просадку.` });
     });
-    addBox(scene, L, c.topThk / 10, W, matWood, 0, topY + c.topThk / 20, 0);
-    if (c.optionsRef?.cld) {
-      addBox(scene, L * 0.92, 0.2, W * 0.92, matCld, 0, topY - 0.1, 0);
-    }
-    if (c.optionsRef?.felt) {
-      addBox(scene, L * 0.92, 0.9, W * 0.92, matFelt, 0, c.bottomThk / 10 + 0.5, 0);
-    }
-    addBox(scene, L, 0.3, W, matCarpet, 0, topY + c.topThk / 10 + 0.15, 0);
     const studs = makeStuds(c, state.inputs);
     const hs = c.height / 10 + 1.6;
     studs.forEach(p => {
+      const x = (p.x - c.L / 2) / 10, z = (p.y - c.W / 2) / 10;
       const m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, hs, 12), matMetal);
-      m.position.set((p.x - c.L / 2) / 10, hs / 2, (p.y - c.W / 2) / 10); scene.add(m);
+      m.position.set(x, hs / 2, z); m.userData = { name: 'Шпилька M10', desc: 'Временный прижим. После полимеризации вынимается — иначе жёсткий байпас.' }; pick.push(m); groups.studs.add(m);
+      const sl = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, c.foamT / 10, 14), matMetal);
+      sl.position.set(x, c.bottomThk / 10 + c.foamT / 20, z); groups.studs.add(sl);
     });
+    if (c.optionsRef?.cld) {
+      add(groups.cld, L * 0.92, 0.2, W * 0.92, matCld, 0, topY - 0.1, 0,
+        { name: 'CLD-демпфер', desc: 'Гасит резонанс верхнего листа; не в силовом пути.' });
+    }
+    if (c.optionsRef?.felt) {
+      add(groups.felt, L * 0.92, 0.9, W * 0.92, matFelt, 0, c.bottomThk / 10 + 0.5, 0,
+        { name: 'Войлок', desc: 'Поглотитель в полости; не сжимать и не герметизировать.' });
+    }
+    add(groups.top, L, c.topThk / 10, W, matWood, 0, topY + c.topThk / 20, 0,
+      { name: 'Верхний лист', desc: 'Рабочая поверхность; принимает вес установки и барабанщика.' });
+    add(groups.carpet, L, 0.3, W, matCarpet, 0, topY + c.topThk / 10 + 0.15, 0,
+      { name: 'Ковёр', desc: 'Съёмный, на Velcro; не должен касаться пола.' });
+
+    // Сетка расклейки: линии через центры опор + подписи по осям
+    const xs = [...new Set(c.pads.map(p => p.x))];
+    const ys = [...new Set(c.pads.map(p => p.y))];
+    const seg = [];
+    xs.forEach(x => seg.push((x - c.L / 2) / 10, c.bottomThk / 10 + 0.06, -W / 2, (x - c.L / 2) / 10, c.bottomThk / 10 + 0.06, W / 2));
+    ys.forEach(y => seg.push(-L / 2, c.bottomThk / 10 + 0.06, (y - c.W / 2) / 10, L / 2, c.bottomThk / 10 + 0.06, (y - c.W / 2) / 10));
+    const g1 = new THREE.BufferGeometry();
+    g1.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+    groups.padgrid.add(new THREE.LineSegments(g1, new THREE.LineBasicMaterial({ color: 0x5ab0ff, transparent: true, opacity: .55 })));
+    xs.forEach(x => { const l = labelSprite(String(Math.round(x)), '#7dd3fc', 2.2); l.position.set((x - c.L / 2) / 10, c.bottomThk / 10 + 0.5, W / 2 + 2.2); groups.padgrid.add(l); });
+    ys.forEach(y => { const l = labelSprite(String(Math.round(y)), '#7dd3fc', 2.2); l.position.set(L / 2 + 2.2, c.bottomThk / 10 + 0.5, (y - c.W / 2) / 10); groups.padgrid.add(l); });
+
+    // Сетка сверления: крестики в точках шпилек
+    const cross = [];
+    studs.forEach(p => {
+      const x = (p.x - c.L / 2) / 10, z = (p.y - c.W / 2) / 10, y = c.bottomThk / 10 + 0.12;
+      cross.push(x - 1.2, y, z, x + 1.2, y, z, x, y, z - 1.2, x, y, z + 1.2);
+    });
+    const g2 = new THREE.BufferGeometry();
+    g2.setAttribute('position', new THREE.Float32BufferAttribute(cross, 3));
+    groups.studgrid.add(new THREE.LineSegments(g2, new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: .9 })));
+
+    Object.keys(groups).forEach(k => { groups[k].visible = mainLayerState[k] !== false; });
+    mainLayerGroups = groups; mainPickables = pick;
+
+    const tip = document.getElementById('tooltip3d');
+    const ray = new THREE.Raycaster();
+    const pt = new THREE.Vector2();
+    function move(e) {
+      const r = renderer.domElement.getBoundingClientRect();
+      pt.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      pt.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      ray.setFromCamera(pt, camera);
+      const hit = ray.intersectObjects(pick, false).find(h => h.object.visible);
+      if (!hit) { tip.style.display = 'none'; return; }
+      const d = hit.object.userData;
+      tip.replaceChildren(h('b', {}, d.name), document.createTextNode(d.desc));
+      tip.style.display = 'block'; tip.style.left = `${e.clientX + 14}px`; tip.style.top = `${e.clientY + 14}px`;
+    }
+    function leave() { tip.style.display = 'none'; }
+    renderer.domElement.addEventListener('pointermove', move);
+    renderer.domElement.addEventListener('pointerleave', leave);
+
     const r = Math.max(L, W, 120);
     camera.position.set(r, r * 0.9, r * 1.2);
     controls.target.set(0, c.height / 30, 0);
+    return () => { renderer.domElement.removeEventListener('pointermove', move); renderer.domElement.removeEventListener('pointerleave', leave); if (tip) tip.style.display = 'none'; };
   });
   $('#modelCaption').textContent = `${c.brand} ${c.gradeName} · ${c.padCount} опор · H ${c.height} мм · fn ${c.fn.toFixed(2)} Гц`;
 }
@@ -264,9 +351,11 @@ function buildCut3D(c, host) {
 function buildSplit3D(c, host) {
   if (cleanupSplit) cleanupSplit();
   if (!state.options.split) {
+    host.style.display = 'none';
     host.replaceChildren(h('div', { class: 'muted', style: 'padding:20px' }, 'Разборный вариант выключен.'));
     return;
   }
+  host.style.display = 'block';
   const L = c.L / 10, W = c.W / 10;
   const cut = W * 0.45;
   cleanupSplit = mount(host, ({ scene, camera, controls }) => {
@@ -335,6 +424,35 @@ function renderStl(c) {
   add('Угловой упор 130×130×H', () => downloadSTL(lGeo(130, 130, c.height, 12), 'corner-guide.stl'));
   if (state.options.split) add('Накладка 6×160×L', () => downloadSTL(lGeo(c.L, 160, 6, 6), 'top-plate.stl'));
   [10.2, 11.2, 12.2].forEach(d => add(`Кондуктор Ø${d}`, () => downloadSTL(tubeGeo(30, d, 30), `drill-guide-${d}.stl`)));
+}
+
+let modelCleanups = [];
+function renderModelGrid(c) {
+  modelCleanups.forEach(fn => fn()); modelCleanups = [];
+  const grid = $('#modelGrid'); if (!grid) return;
+  const hNom = Math.max(20, c.foamT - 0.8);
+  grid.replaceChildren();
+  const addCard = (title, desc, geo, file, mat) => {
+    const canvas = h('div', { class: 'model-canvas' });
+    const btn = h('button', { class: 'btn ghost' }, 'Скачать STL');
+    btn.addEventListener('click', () => downloadSTL(geo, file));
+    const card = h('div', { class: 'model-card' }, h('h4', {}, title), h('p', {}, desc), canvas, btn);
+    grid.append(card);
+    modelCleanups.push(mount(canvas, ({ scene, camera, controls }) => {
+      const mesh = new THREE.Mesh(geo, mat || matMetal);
+      scene.add(mesh);
+      const box = new THREE.Box3().setFromObject(mesh), size = box.getSize(new THREE.Vector3());
+      const max = Math.max(size.x, size.y, size.z, 1);
+      const k = 20 / max; mesh.scale.setScalar(k);
+      const center = box.getCenter(new THREE.Vector3()).multiplyScalar(k);
+      mesh.position.copy(center.multiplyScalar(-1));
+      camera.position.set(28, 22, 34); controls.target.set(0, 0, 0);
+    }));
+  };
+  addCard(`Втулка h=${hNom.toFixed(1)} мм`, 'Задаёт зазор между листами при прижиме. Временная оснастка: после сборки снимается. STL — номинал, проверьте по фактической толщине опор.', tubeGeo(22, 11, hNom), `sleeve-h${hNom.toFixed(1)}.stl`, matMetal);
+  addCard('Угловой упор', '4 шт. Поднимают нижний лист на нужную высоту и направляют верхний при сборке. После склейки убираются.', lGeo(130, 130, c.height, 12), 'corner-guide.stl', matMetal);
+  if (state.options.split) addCard('Верхняя накладка', 'Стальная пластина 6×160×L стягивает два блока. Только для разборного варианта; отверстия сверлятся по месту.', lGeo(c.L, 160, 6, 6), 'top-plate.stl', matMetal);
+  [10.2, 11.2, 12.2].forEach(d => addCard(`Кондуктор Ø${d}`, `Держит сверло перпендикулярно листу. Сменная втулка под сверло ${d === 10.2 ? '10' : d === 11.2 ? '11' : '12'} мм.`, tubeGeo(30, d, 30), `drill-guide-${d}.stl`, matMetal));
 }
 
 /* ================= План и закупка ================= */
@@ -554,6 +672,7 @@ function renderOutput() {
   buildCut3D(c, $('#cut3d'));
   buildSplit3D(c, $('#split3d'));
   renderStl(c);
+  renderModelGrid(c);
   renderPlan(c);
   renderBuy(c);
   $('#jsonBox').value = JSON.stringify(exportState(), null, 2);
@@ -602,6 +721,13 @@ function bind() {
   $('#btnReset').addEventListener('click', () => {
     if (!confirm('Сбросить проект?')) return;
     localStorage.removeItem(LS); state = structuredClone(defaults); applyStateToUi(); go('intro'); toast('Сброшено');
+  });
+  $('#mainLayers').addEventListener('click', e => {
+    const b = e.target.closest('button[data-layer3d]'); if (!b) return;
+    const k = b.dataset.layer3d;
+    mainLayerState[k] = mainLayerState[k] === false;
+    b.classList.toggle('on', mainLayerState[k] !== false);
+    if (mainLayerGroups[k]) mainLayerGroups[k].visible = mainLayerState[k] !== false;
   });
   $('#btnMainExplode').addEventListener('click', () => { state.uiExplode = !state.uiExplode; save(); renderOutput(); });
   $('#btnPrint').addEventListener('click', () => window.print());

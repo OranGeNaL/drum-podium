@@ -110,33 +110,60 @@
   <section class="panel" id="panel-output">
     <div class="card">
       <div class="tabs" id="outTabs">
-        <button class="active" data-out="model">3D</button>
-        <button data-out="cut">Крой и STL</button>
-        <button data-out="plan">План</button>
-        <button data-out="buy">Закупка</button>
-        <button data-out="data">JSON</button>
+        <button class="active" data-out="model">3D-модель</button>
+        <button data-out="cut">Крой и печать</button>
+        <button data-out="buy">Список закупки</button>
+        <button data-out="plan">План сборки</button>
+        <button data-out="data">Проект (JSON)</button>
       </div>
       <div class="out active" id="out-model">
         <div class="viewer" id="main3d"></div>
+        <div id="tooltip3d" class="tooltip3d"></div>
+        <div class="layer-bar" id="mainLayers">
+          <button class="on" data-layer3d="top">Верх</button>
+          <button class="on" data-layer3d="carpet">Ковёр</button>
+          <button class="on" data-layer3d="pads">Опоры</button>
+          <button class="on" data-layer3d="studs">Шпильки</button>
+          <button class="on" data-layer3d="cld">Демпфер</button>
+          <button class="on" data-layer3d="felt">Войлок</button>
+          <button class="on" data-layer3d="bottom">Низ</button>
+          <button class="on" data-layer3d="padgrid">Сетка расклейки</button>
+          <button class="on" data-layer3d="studgrid">Сетка сверления</button>
+        </div>
         <div class="row-actions" style="justify-content:flex-start"><button class="btn ghost" id="btnMainExplode">Разнести слои</button></div>
         <p class="muted small" id="modelCaption"></p>
+        <details class="element-notes">
+          <summary>Что означает каждый элемент</summary>
+          <ul>
+            <li><b>Верхний лист</b> — рабочая поверхность, принимает вес установки и барабанщика.</li>
+            <li><b>Опоры</b> — пена, задаёт `fn` и просадку; передние и задние могут быть разного размера.</li>
+            <li><b>Шпильки M10</b> — временный прижим при склейке; после полимеризации вынимаются, иначе жёсткий байпас.</li>
+            <li><b>Втулки</b> — задают зазор `h` между листами; печатаются после замера толщины опор.</li>
+            <li><b>CLD-демпфер</b> — гасит резонанс верхнего листа; не в силовом пути.</li>
+            <li><b>Войлок</b> — поглотитель в полости; не сжимать и не герметизировать.</li>
+            <li><b>Нижний лист</b> — распределяет нагрузку на пол.</li>
+            <li><b>Сетка расклейки</b> — линии через центры опор и подписи по осям.</li>
+            <li><b>Сетка сверления</b> — жёлтые крестики в точках шпилек.</li>
+          </ul>
+        </details>
       </div>
       <div class="out" id="out-cut">
         <div class="viewer" id="cut3d"></div>
         <div class="viewer" id="split3d" style="margin-top:12px"></div>
         <div class="stl-row" id="stlRow"></div>
+        <div id="modelGrid" class="model-grid"></div>
         <div class="row-actions"><button class="btn ghost" id="btnCutSvg">SVG кроя</button><button class="btn ghost" id="btnCutDxf">DXF кроя</button><button class="btn ghost" id="btnCutPrint">Печать кроя</button></div>
         <p class="muted small">STL: втулка h (номинал; проверьте по фактической толщине опор), угловой упор, верхняя накладка, кондуктор. Кондуктор — втулки Ø10.2/11.2/12.2. Разборный вариант влияет на конструктив и закупку; акустический расчёт — по монолиту.</p>
-      </div>
-      <div class="out" id="out-plan">
-        <div id="plan"></div>
-        <button class="btn ghost" id="btnPrint">Печать / PDF</button>
       </div>
       <div class="out" id="out-buy">
         <div id="buy" class="buy"></div>
         <div class="row-actions"><button class="btn ghost" id="btnCsv">CSV</button><button class="btn ghost" id="btnPrices">Показать цены (JSON)</button></div>
         <textarea id="pricesBox" class="jsonbox" hidden></textarea>
         <div class="row-actions"><button class="btn ghost" id="btnPricesApply">Применить цены</button></div>
+      </div>
+      <div class="out" id="out-plan">
+        <div id="plan"></div>
+        <button class="btn ghost" id="btnPrint">Печать / PDF</button>
       </div>
       <div class="out" id="out-data">
         <p class="muted">Экспорт/импорт состояния: размеры, веса, материал, опции, расчёты, закупка, прогресс.</p>
