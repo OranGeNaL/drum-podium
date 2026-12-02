@@ -88,3 +88,7 @@ input[type=number]{max-width:100%}
 .element-notes summary{cursor:pointer;color:var(--text);font-weight:600}
 .element-notes ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:13px}
 .element-notes li{margin:4px 0}
+.viewer.compact{height:320px}
+@media(max-width:820px){.viewer.compact{height:260px}}
+#out-cut h3{margin-top:14px}
+#out-cut h3:first-child{margin-top:0}

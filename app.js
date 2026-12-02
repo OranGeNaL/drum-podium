@@ -346,15 +346,20 @@ function buildCut3D(c, host) {
     camera.position.set(r * 0.8, r * 0.8, r * 1.1);
     controls.target.set(0, 0, 0);
   });
+  const sheet = nest?.sheet || c.grade.sheets[0];
+  $('#cutCaption').textContent = `Лист ${sheet.w}×${sheet.l}×${c.layerThk} мм · деталей: ${c.pads.length * c.layers} · листов: ${nest?.sheets?.length || 1}. Жёлтые — опоры; светлая плоскость — сам лист.`;
 }
 
 function buildSplit3D(c, host) {
   if (cleanupSplit) cleanupSplit();
+  const block = document.getElementById('splitBlock');
   if (!state.options.split) {
+    if (block) block.style.display = 'none';
     host.style.display = 'none';
     host.replaceChildren(h('div', { class: 'muted', style: 'padding:20px' }, 'Разборный вариант выключен.'));
     return;
   }
+  if (block) block.style.display = 'block';
   host.style.display = 'block';
   const L = c.L / 10, W = c.W / 10;
   const cut = W * 0.45;
@@ -363,10 +368,13 @@ function buildSplit3D(c, host) {
     addBox(scene, L, c.topThk / 10, cut, matWood, 0, c.topThk / 20, -W / 2 + cut / 2 - off);
     addBox(scene, L, c.topThk / 10, W - cut, matWood, 0, c.topThk / 20, cut / 2 - off);
     addBox(scene, L, 0.6, 16, matMetal, 0, c.topThk / 10 + 0.4, -off);
+    const l1 = labelSprite('ЗАДНИЙ БЛОК', '#ffd166', 4.2); l1.position.set(0, c.topThk / 10 + 7, -W / 3); scene.add(l1);
+    const l2 = labelSprite('ПЕРЕДНИЙ БЛОК', '#ffd166', 4.2); l2.position.set(0, c.topThk / 10 + 7, W / 4); scene.add(l2);
     const r = Math.max(L, W);
     camera.position.set(r * 0.8, r * 0.9, r * 1.2);
     controls.target.set(0, 0, 0);
   });
+  $('#splitCaption').textContent = `Два блока: ${Math.round(c.L)} мм длина, рез в зазоре. Сверху — стальная накладка 6×160×${Math.round(c.L)} мм, болты M6 и штифты. Только для разборного варианта.`;
 }
 
 /* ================= Раскрой ================= */
