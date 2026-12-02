@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Барабанный подиум — пошаговая сборка</title>
+<style>
+  :root{
+    --bg:#080b12; --bg2:#0d1422; --card:#111a2b; --card2:#162238;
+    --text:#e9effb; --muted:#94a6c6; --line:#243352;
+    --amber:#ffb020; --amber2:#ff8a00; --green:#37d67a; --red:#ff5d6c;
+    --radius:20px; --shadow:0 20px 60px rgba(0,0,0,.45);
+    --max:1180px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:
+      radial-gradient(1100px 600px at 12% -10%, rgba(255,176,32,.16), transparent 60%),
+      radial-gradient(900px 500px at 90% 0%, rgba(90,140,255,.14), transparent 55%),
+      linear-gradient(180deg,var(--bg) 0%, var(--bg2) 100%);
+    color:var(--text); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--amber)}
+  .wrap{max-width:var(--max); margin:0 auto; padding:0 22px}
+
+  /* ---------- HERO ---------- */
+  .hero{position:relative; overflow:hidden; padding:64px 0 40px}
+  .hero::before{
+    content:""; position:absolute; inset:0;
+    background-image:linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+                     linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size:46px 46px; mask-image:radial-gradient(closest-side at 50% 30%, #000, transparent 85%);
+    pointer-events:none;
+  }
+  .hero-inner{position:relative; max-width:var(--max); margin:0 auto; padding:0 22px}
+  .badge{
+    display:inline-flex; align-items:center; gap:9px; padding:8px 14px; border-radius:999px;
+    border:1px solid rgba(255,176,32,.35); background:rgba(255,176,32,.08);
+    color:var(--amber); font-size:13px; font-weight:600; letter-spacing:.04em; text-transform:uppercase;
+  }
+  .badge .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 14px var(--amber)}
+  h1{font-size:clamp(34px,6vw,64px); line-height:1.03; margin:18px 0 14px; letter-spacing:-.03em; font-weight:800}
+  h1 .grad{background:linear-gradient(100deg,var(--amber),#ffe08a 45%,#ff8a00); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .lede{max-width:760px; color:var(--muted); font-size:clamp(16px,2.2vw,20px); margin:0 0 26px}
+  .specs{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:8px 0 26px}
+  .spec{
+    background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
+    border:1px solid var(--line); border-radius:16px; padding:14px 16px; backdrop-filter:blur(6px);
+    transition:transform .25s ease, border-color .25s ease;
+  }
+  .spec:hover{transform:translateY(-3px); border-color:rgba(255,176,32,.5)}
+  .spec .k{font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:4px}
+  .spec .v{font-size:clamp(18px,2.6vw,24px); font-weight:750; letter-spacing:-.02em}
+  .spec .v small{font-size:12px; font-weight:500; color:var(--muted)}
+
+  /* ---------- TABS ---------- */
+  .tabs{position:sticky; top:0; z-index:50; background:rgba(8,11,18,.78); backdrop-filter:blur(14px); border-bottom:1px solid var(--line)}
+  .tabs-inner{max-width:var(--max); margin:0 auto; padding:10px 22px; display:flex; gap:8px; overflow-x:auto; scrollbar-width:none}
+  .tabs-inner::-webkit-scrollbar{display:none}
+  .tab{
+    flex:0 0 auto; border:1px solid transparent; background:transparent; color:var(--muted);
+    padding:10px 16px; border-radius:12px; font:inherit; font-weight:600; cursor:pointer;
+    transition:.2s; white-space:nowrap;
+  }
+  .tab:hover{color:var(--text); background:rgba(255,255,255,.04)}
+  .tab.active{color:#0b0f18; background:linear-gradient(100deg,var(--amber),#ffd36b); border-color:transparent}
+  .progress{position:sticky; top:57px; z-index:49; height:3px; background:rgba(255,255,255,.06)}
+  .progress > i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--amber),var(--green)); transition:width .5s cubic-bezier(.2,.8,.2,1)}
+
+  main{padding:34px 0 70px}
+  .panel{display:none; animation:fade .35s ease}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+
+  /* ---------- STEPPER ---------- */
+  .stepper{display:grid; grid-template-columns:320px 1fr; gap:22px; align-items:start}
+  @media (max-width:860px){ .stepper{grid-template-columns:1fr} }
+  .step-list{display:flex; flex-direction:column; gap:8px; position:sticky; top:80px}
+  @media (max-width:860px){ .step-list{position:static; flex-direction:row; overflow-x:auto; padding-bottom:6px} }
+  .step-item{
+    display:flex; align-items:center; gap:12px; text-align:left; width:100%;
+    background:var(--card); border:1px solid var(--line); color:var(--text);
+    padding:12px 14px; border-radius:14px; cursor:pointer; font:inherit; transition:.2s;
+  }
+  @media (max-width:860px){ .step-item{flex:0 0 auto; width:auto} .step-item .st-title{white-space:nowrap} }
+  .step-item:hover{border-color:rgba(255,176,32,.45); transform:translateX(2px)}
+  .step-item.active{border-color:var(--amber); background:linear-gradient(100deg,rgba(255,176,32,.14),rgba(255,176,32,.04))}
+  .step-item.done .num{background:var(--green); color:#06210f; border-color:transparent}
+  .num{
+    flex:0 0 auto; width:30px; height:30px; border-radius:10px; display:grid; place-items:center;
+    border:1px solid var(--line); background:rgba(255,255,255,.04); font-weight:700; font-size:14px;
+  }
+  .st-title{font-weight:600; font-size:14px; line-height:1.25}
+  .st-sub{font-size:11px; color:var(--muted); margin-top:2px}
+
+  .step-body{background:linear-gradient(180deg,var(--card),var(--card2)); border:1px solid var(--line); border-radius:var(--radius); padding:26px; box-shadow:var(--shadow)}
+  .step-body h2{margin:0 0 4px; font-size:clamp(22px,3vw,30px); letter-spacing:-.02em}
+  .step-meta{display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 18px; color:var(--muted); font-size:13px}
+  .chip{border:1px solid var(--line); border-radius:999px; padding:4px 10px; background:rgba(255,255,255,.03)}
+  .chip.ok{color:var(--green); border-color:rgba(55,214,122,.4)}
+  .bullets{list-style:none; padding:0; margin:0 0 18px; display:flex; flex-direction:column; gap:12px}
+  .bullets li{position:relative; padding-left:30px; color:#dbe5f7}
+  .bullets li::before{
+    content:""; position:absolute; left:0; top:8px; width:14px; height:14px; border-radius:5px;
+    background:linear-gradient(135deg,var(--amber),var(--amber2)); box-shadow:0 0 16px rgba(255,176,32,.35);
+  }
+  .note{border-left:3px solid var(--amber); background:rgba(255,176,32,.06); padding:12px 16px; border-radius:0 12px 12px 0; color:#f3e6c8; font-size:14px}
+  .warn{border-left:3px solid var(--red); background:rgba(255,93,108,.08); padding:12px 16px; border-radius:0 12px 12px 0; color:#ffd7dc; font-size:14px; margin-top:12px}
+  .step-nav{display:flex; gap:10px; justify-content:space-between; margin-top:22px; flex-wrap:wrap}
+  .step-nav-right{display:flex; gap:10px; flex-wrap:wrap}
+  .btn{
+    border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--text);
+    padding:11px 18px; border-radius:12px; font:inherit; font-weight:600; cursor:pointer; transition:.2s;
+  }
+  .btn:hover{border-color:var(--amber); color:var(--amber)}
+  .btn.primary{background:linear-gradient(100deg,var(--amber),#ffd36b); color:#0b0f18; border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.06); color:#0b0f18}
+  .btn.ghost{background:transparent}
+  .btn:disabled{opacity:.4; cursor:not-allowed}
+
+  /* ---------- MATERIALS ---------- */
+  .mats{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px}
+  .mat-card{background:linear-gradient(180deg,var(--card),var(--card2)); border:1px solid var(--line); border-radius:var(--radius); padding:20px}
+  .mat-card h3{margin:0 0 14px; font-size:16px; letter-spacing:.02em; color:var(--amber)}
+  .mat-card.opt{border-color:var(--amber); box-shadow:0 0 0 1px rgba(255,176,32,.18) inset; background:linear-gradient(180deg,rgba(255,176,32,.06),var(--card2))}
+  .check{display:flex; gap:12px; align-items:flex-start; padding:9px 0; border-bottom:1px dashed rgba(255,255,255,.06); cursor:pointer}
+  .check:last-child{border-bottom:0}
+  .check input{display:none}
+  .box{
+    flex:0 0 auto; width:20px; height:20px; border-radius:6px; border:1.5px solid var(--line);
+    display:grid; place-items:center; margin-top:2px; transition:.2s; background:rgba(255,255,255,.02);
+  }
+  .box svg{opacity:0; transform:scale(.6); transition:.2s}
+  .check input:checked + .box{background:var(--green); border-color:transparent}
+  .check input:checked + .box svg{opacity:1; transform:scale(1)}
+  .check .ct{font-size:14px; line-height:1.45}
+  .check .ct b{font-weight:650}
+  .check .q{color:var(--muted); font-size:12.5px; display:block; margin-top:2px}
+  .check input:checked ~ .ct{color:var(--muted); text-decoration:line-through; text-decoration-color:rgba(148,166,198,.4)}
+
+
+  .viewer-card{background:linear-gradient(180deg,var(--card),var(--card2)); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden}
+  .viewer-head{display:flex; justify-content:space-between; gap:16px; align-items:flex-start; padding:18px 20px 12px; flex-wrap:wrap}
+  .viewer-head h3{margin:0; font-size:18px}
+  .viewer-head p{margin:4px 0 0; color:var(--muted); font-size:13px}
+  .viewer-tools{display:flex; gap:6px; flex-wrap:wrap}
+  .toggle{border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--muted); padding:7px 12px; border-radius:999px; font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; transition:.2s}
+  .toggle:hover{color:var(--text); border-color:rgba(255,176,32,.45)}
+  .toggle.on{background:rgba(255,176,32,.14); border-color:rgba(255,176,32,.55); color:var(--amber)}
+  .viewer{position:relative; aspect-ratio:4/3; min-height:380px; background:radial-gradient(80% 80% at 50% 20%, #16223a 0%, #0b1220 70%)}
+  #canvasHost{position:absolute; inset:0}
+  #canvasHost canvas{display:block; width:100%; height:100%}
+  .viewer-hint{position:absolute; left:14px; bottom:12px; font-size:12px; color:rgba(148,166,198,.8); background:rgba(8,11,18,.55); padding:6px 10px; border-radius:8px; pointer-events:none}
+  .tooltip{position:absolute; left:0; top:0; transform:translate(-50%,-130%); background:rgba(10,15,26,.92); border:1px solid rgba(255,176,32,.45); border-radius:10px; padding:8px 11px; font-size:12.5px; line-height:1.35; pointer-events:none; opacity:0; transition:opacity .12s; white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.4); z-index:5}
+  .tooltip.show{opacity:1}
+  .tooltip b{display:block; color:var(--amber); font-size:12px; margin-bottom:2px}
+  .loading{position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:20px; color:var(--muted); font-size:14px; background:rgba(11,18,32,.6)}
+  .viewer-controls{display:flex; gap:14px; align-items:center; flex-wrap:wrap; padding:12px 20px 16px; border-top:1px solid var(--line)}
+  .viewer-note{padding:0 20px 14px; color:var(--muted); font-size:12.5px}
+  .rng-label{display:flex; align-items:center; gap:10px; font-size:13px; color:var(--muted)}
+  .rng-label input[type=range]{width:170px; accent-color:var(--amber)}
+  .rng-label input[type=number]{width:82px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:#0f1522; color:var(--text); font:inherit}
+
+  /* ---------- SLEEVE CARD ---------- */
+  .sleeve-card{margin-top:18px; background:linear-gradient(180deg,var(--card),var(--card2)); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden}
+  .sleeve-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:0 20px 4px}
+  @media (max-width:760px){ .sleeve-grid{grid-template-columns:1fr} }
+  .sleeve-3d{position:relative; aspect-ratio:1/1; min-height:300px; border-radius:14px; background:radial-gradient(80% 80% at 50% 30%, #16223a, #0b1220); overflow:hidden}
+  #sleeveHost, #cornerHost, #splitHost, #cutHost, #plateHost{position:absolute; inset:0}
+  #sleeveHost canvas, #cornerHost canvas, #splitHost canvas, #cutHost canvas, #plateHost canvas{display:block;width:100%;height:100%}
+  .sleeve-tools{position:absolute; left:12px; bottom:12px; display:flex; gap:6px; flex-wrap:wrap}
+  .sleeve-draw{display:grid; place-items:center; background:rgba(0,0,0,.14); border-radius:14px; padding:8px}
+  .sleeve-draw svg{width:100%; max-width:560px}
+  .sleeve-specs{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:8px 18px; padding:12px 20px 20px; font-size:13.5px; color:var(--muted)}
+  .sleeve-specs b{color:var(--text)}
+
+  /* ---------- ACCEPT ---------- */
+  .accept-list{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px}
+  .acc{display:flex; gap:12px; align-items:flex-start; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px}
+  .acc .n{flex:0 0 auto; width:26px; height:26px; border-radius:8px; display:grid; place-items:center; background:rgba(55,214,122,.14); color:var(--green); font-weight:700; font-size:13px}
+  .acc .q{display:block; color:var(--muted); font-size:13px; margin-top:2px}
+
+  .danger{border:1px solid rgba(255,93,108,.35); background:rgba(255,93,108,.07); border-radius:var(--radius); padding:20px 22px; margin-top:22px}
+  .danger h3{margin:0 0 10px; color:var(--red); font-size:16px}
+  .danger ul{margin:0; padding-left:18px; color:#ffd7dc}
+  .danger li{margin:6px 0}
+
+  footer{border-top:1px solid var(--line); padding:28px 0 50px; color:var(--muted); font-size:13px}
+  footer b{color:var(--text)}
+  .reset{margin-top:14px}
+  .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; background:rgba(255,255,255,.06); border:1px solid var(--line); padding:2px 7px; border-radius:6px}
+
+  @media print{
+    body{background:#fff;color:#111}
+    .tabs,.progress,.hero::before,.step-nav,.reset{display:none!important}
+    .panel{display:block!important}
+    .step-body,.mat-card,.scheme-card,.acc,.danger{background:#fff;color:#111;border-color:#ccc;box-shadow:none}
+    .bullets li{color:#111}
+    .muted,.lede,.st-sub,.q{color:#555}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="badge"><span class="dot"></span> A14 · Sylomer SR28 · 0.6 м² · CLD + войлок</div>
+    <h1>Барабанный<br><span class="grad">подиум</span></h1>
+    <p class="lede">Изолирующий подиум 1525×1525 мм на 24 опорах: Sylomer SR28 0.6 м², внутренний демпфер CLD и войлок в полости. Пошаговая сборка, материалы и схема — в одном месте. Прогресс сохраняется в браузере.</p>
+    <div class="specs">
+      <div class="spec"><div class="k">fn</div><div class="v">19.14 <small>Гц</small></div></div>
+      <div class="spec"><div class="k">σ_max</div><div class="v">0.0124 <small>Н/мм²</small></div></div>
+      <div class="spec"><div class="k">util</div><div class="v">0.52 / 0.79</div></div>
+      <div class="spec"><div class="k">Опор</div><div class="v">24</div></div>
+      <div class="spec"><div class="k">Пена</div><div class="v">50 <small>мм</small></div></div>
+      <div class="spec"><div class="k">Масса</div><div class="v">162.3 <small>кг</small></div></div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="tabs-inner" id="tabs">
+    <button class="tab active" data-tab="steps">Инструкция</button>
+    <button class="tab" data-tab="materials">Материалы</button>
+    <button class="tab" data-tab="scheme">Схема</button>
+    <button class="tab" data-tab="split">Разборный</button>
+    <button class="tab" data-tab="accept">Приёмка</button>
+  </div>
+</nav>
+<div class="progress"><i id="bar"></i></div>
+
+<main class="wrap">
+
+  <!-- STEPPER -->
+  <section class="panel active" id="panel-steps">
+    <div class="note" style="margin:0 0 18px"><b>Основная сборка — монолит.</b> Сначала соберите этот вариант. Разборный (распил на два блока) — вкладка «Разборный».</div>
+    <div class="stepper">
+      <div class="step-list" id="stepList"></div>
+      <div class="step-body" id="stepBody"></div>
+    </div>
+  </section>
+
+  <!-- MATERIALS -->
+  <section class="panel" id="panel-materials">
+    <div class="mats" id="mats"></div>
+    <div class="danger">
+      <h3>Чего быть не должно</h3>
+      <ul>
+        <li>Бортиков, упоров, порогов на подиуме и по периметру.</li>
+        <li>Шпилек и втулок, оставленных после сборки (жёсткий байпас).</li>
+        <li>2K-PU, требующего 0.1–0.3 Н/мм² (пена получит set).</li>
+        <li>Заполнения или герметизации полости 50 мм.</li>
+        <li>Ковролина/плинтуса/проводов, связывающих верхний лист с полом.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SCHEME -->
+  <section class="panel" id="panel-scheme">
+    <div class="viewer-card">
+      <div class="viewer-head">
+        <div><h3>3D-схема</h3><p>Вращайте, масштабируйте, наводите на элементы</p></div>
+        <div class="viewer-tools">
+          <button class="toggle on" data-layer="carpet">Ковёр</button>
+          <button class="toggle on" data-layer="top">Верх</button>
+          <button class="toggle on" data-layer="pads">Опоры</button>
+          <button class="toggle on" data-layer="cld">Демпфер</button>
+          <button class="toggle on" data-layer="felt">Войлок</button>
+          <button class="toggle on" data-layer="bottom">Низ</button>
+          <button class="toggle on" data-layer="hard">Крепёж</button>
+          <button class="toggle" data-layer="cauls">Каулы</button>
+          <button class="toggle on" data-layer="guides">Упоры</button>
+          <button class="toggle on" data-layer="padgrid">Сетка опор</button>
+          <button class="toggle on" data-layer="studgrid">Сетка шпилек</button>
+          <button class="toggle on" data-layer="plategrid">Разметка накладки</button>
+        </div>
+      </div>
+      <div class="viewer" id="viewer">
+        <div id="canvasHost"></div>
+        <div class="tooltip" id="tooltip"></div>
+        <div class="viewer-hint">перетащите — вращать · колесо — зум · правый клик — сдвиг</div>
+        <div class="loading" id="loading3d">Загрузка 3D…</div>
+      </div>
+      <div class="viewer-controls">
+        <label class="rng-label">Разнести <input type="range" id="explode" min="0" max="20" step="1" value="0"></label>
+        <button class="btn ghost" id="autorot">Автовращение</button>
+        <button class="btn ghost" id="resetView">Сброс вида</button>
+      </div>
+      <div class="viewer-note">Сетка опор — синие линии и контуры; сетка шпилек — штриховые линии и крестики; шкалы — по внешним осям. «Демпфер» — тёмные полосы CLD под верхним листом; «Войлок» — светлые полосы на нижнем листе; показаны схематично между рядами. Разметка накладки — контур 160×1525 и 10 отверстий Ø10 (x=220/480/762.5/1045/1305; y=790/850); сверлить вместе со шпильками.</div>
+    </div>
+    <div class="sleeve-card">
+      <div class="viewer-head">
+        <div><h3>Крой листа SR28 — 0.6 м²</h3><p>400×1500×25 мм · 24×80 + 24×130 · размерная сетка</p></div>
+        <div class="viewer-tools">
+          <button class="toggle on" id="cutExplode">Разнести</button>
+          <button class="toggle on" id="cutGrid">Сетка</button>
+          <button class="toggle on" id="cutDims">Размеры</button>
+        </div>
+      </div>
+      <div class="sleeve-3d" style="margin:0 20px 18px"><div id="cutHost"></div></div>
+      <div class="sleeve-specs" style="padding-top:0">
+        <div><b>Лист</b> 400×1500×25 мм; площадь 0.6 м²</div>
+        <div><b>80×80</b> 24 шт: 5 в ряд ×5 рядов (400×400 мм), 1 запасная</div>
+        <div><b>130×130</b> 24 шт: 3 в ряд ×8 рядов (390×1040 мм)</div>
+        <div><b>Итого</b> 400 + 1040 = 1440 мм; остаток 60 мм</div>
+        <div><b>Площадь</b> 0.5592 м²; запас ~0.04 м²</div>
+        <div><b>Рез</b> ножом, допуск +1/−0 мм; керф ≤1 мм</div>
+      </div>
+    </div>
+    <div class="sleeve-card">
+      <div class="viewer-head">
+        <div><h3>Втулка-ограничитель — для 3D-печати</h3><p>15 шт · надевается на шпильку M10 и задаёт зазор h между листами</p></div>
+      </div>
+      <div class="sleeve-grid">
+        <div class="sleeve-3d">
+          <div id="sleeveHost"></div>
+          <div class="sleeve-tools">
+            <label class="rng-label" style="color:var(--text)">h, мм <input type="number" id="sleeveH" min="45" max="55" step="0.05" value="49.20"></label>
+            <button class="toggle on" id="sleeveCut">Разрез</button>
+            <button class="toggle" id="sleeveFlange">Фланец (опция)</button>
+            <button class="toggle" id="sleeveChamfer">Фаска 1×45°</button>
+            <button class="toggle" id="sleeveSTL">Скачать STL</button>
+          </div>
+        </div>
+        <div class="sleeve-draw">
+          <svg viewBox="0 0 560 380" role="img" aria-label="Размеры втулки">
+            <defs>
+              <marker id="ar" markerWidth="9" markerHeight="9" refX="4.5" refY="4.5" orient="auto">
+                <path d="M0,0 L9,4.5 L0,9 z" fill="#94a6c6"/>
+              </marker>
+            </defs>
+            <!-- side view -->
+            <rect x="90" y="80" width="88" height="196" fill="rgba(255,176,32,.10)" stroke="#ffb020" stroke-width="2"/>
+            <rect x="112" y="80" width="44" height="196" fill="none" stroke="#94a6c6" stroke-dasharray="5 4" stroke-width="1.5"/>
+            <!-- h -->
+            <line x1="66" y1="80" x2="66" y2="276" stroke="#94a6c6" stroke-width="1.2" marker-start="url(#ar)" marker-end="url(#ar)"/>
+            <text x="58" y="180" fill="#e9effb" font-size="13" text-anchor="end">h</text>
+            <text x="58" y="196" fill="#94a6c6" font-size="11" text-anchor="end">49.2 (номинал)</text>
+            <text x="58" y="210" fill="#6b7a97" font-size="10" text-anchor="end">48.9–49.5 (замер)</text>
+            <!-- D22 -->
+            <line x1="90" y1="58" x2="178" y2="58" stroke="#94a6c6" stroke-width="1.2" marker-start="url(#ar)" marker-end="url(#ar)"/>
+            <text x="134" y="46" fill="#e9effb" font-size="13" text-anchor="middle">Ø22</text>
+            <!-- D11 -->
+            <line x1="112" y1="298" x2="156" y2="298" stroke="#94a6c6" stroke-width="1.2" marker-start="url(#ar)" marker-end="url(#ar)"/>
+            <text x="134" y="318" fill="#e9effb" font-size="13" text-anchor="middle">Ø11</text>
+            <line x1="174" y1="80" x2="178" y2="84" stroke="#ffb020" stroke-width="2"/>
+            <text x="182" y="76" fill="#ffb020" font-size="10">1×45°</text>
+            <!-- wall -->
+            <line x1="178" y1="178" x2="202" y2="178" stroke="#94a6c6" stroke-dasharray="3 3" stroke-width="1"/>
+            <text x="206" y="182" fill="#94a6c6" font-size="11">стенка 5.5</text>
+            <!-- top view -->
+            <circle cx="400" cy="180" r="44" fill="rgba(255,176,32,.08)" stroke="#ffb020" stroke-width="2"/>
+            <circle cx="400" cy="180" r="22" fill="none" stroke="#94a6c6" stroke-dasharray="5 4" stroke-width="1.5"/>
+            <line x1="356" y1="180" x2="444" y2="180" stroke="#94a6c6" stroke-width="1" stroke-dasharray="2 3"/>
+            <text x="400" y="124" fill="#e9effb" font-size="12" text-anchor="middle">Ø22</text>
+            <text x="400" y="242" fill="#94a6c6" font-size="11" text-anchor="middle">Ø11</text>
+            <!-- flange option -->
+            <circle cx="400" cy="180" r="64" fill="none" stroke="#94a6c6" stroke-dasharray="4 5" stroke-width="1.2"/>
+            <text x="400" y="262" fill="#94a6c6" font-size="11" text-anchor="middle">фланец Ø32×2 (опция)</text>
+            <text x="40" y="352" fill="#6b7a97" font-size="12">Втулка-проставка · размеры в мм (не в масштабе)</text>
+          </svg>
+        </div>
+      </div>
+      <div class="sleeve-specs">
+        <div><b>Ø внутр.</b> 11 мм (свободно на M10; 10.5 — плотно)</div>
+        <div><b>Ø наруж.</b> 22 мм</div>
+        <div><b>Стенка</b> 5.5 мм</div>
+        <div><b>Фаска</b> 1×45° по наружным кромкам (опция)</div>
+        <div><b>Высота h</b> по замеру: номинал 49.2 мм (48.9–49.5); печатать после 24 замеров</div>
+        <div><b>Материал</b> PETG/PLA+, 4 периметра, 50–100 % заполнение, слой 0.2 мм</div>
+        <div><b>Печать</b> ось вертикально, слои ⊥ нагрузке, без поддержек</div>
+        <div><b>Нагрузка</b> ~30 кг на втулку, 24–48 ч (временная оснастка)</div>
+        <div><b>Количество</b> 15 шт</div>
+        <div><b>STL</b> кнопка «Скачать STL» · h из поля выше; ось Z, мм, полная модель (не разрез)</div>
+      </div>
+    </div>
+    <div class="sleeve-card">
+      <div class="viewer-head">
+        <div><h3>Угловой упор-подставка — для 3D-печати</h3><p>4 шт · поднимает нижний лист на 110 мм и направляет верхний</p></div>
+      </div>
+      <div class="sleeve-grid">
+        <div class="sleeve-3d">
+          <div id="cornerHost"></div>
+          <div class="sleeve-tools">
+            <button class="toggle on" id="cornerGhost">Показать листы</button>
+            <button class="toggle" id="cornerSTL">Скачать STL</button>
+          </div>
+        </div>
+        <div class="sleeve-draw">
+          <svg viewBox="0 0 560 400" role="img" aria-label="Размеры углового упора">
+            <defs>
+              <marker id="ar2" markerWidth="9" markerHeight="9" refX="4.5" refY="4.5" orient="auto">
+                <path d="M0,0 L9,4.5 L0,9 z" fill="#94a6c6"/>
+              </marker>
+            </defs>
+            <!-- top view L -->
+            <path d="M60 60 H190 V68 H68 V190 H60 Z" fill="rgba(255,176,32,.10)" stroke="#ffb020" stroke-width="2"/>
+            <line x1="60" y1="42" x2="190" y2="42" stroke="#94a6c6" stroke-width="1.2" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+            <text x="125" y="32" fill="#e9effb" font-size="13" text-anchor="middle">130</text>
+            <line x1="42" y1="60" x2="42" y2="190" stroke="#94a6c6" stroke-width="1.2" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+            <text x="30" y="130" fill="#e9effb" font-size="13" text-anchor="end">130</text>
+            <text x="194" y="74" fill="#94a6c6" font-size="11">8</text>
+            <!-- side view -->
+            <rect x="300" y="60" width="8" height="90" fill="rgba(159,179,214,.20)" stroke="#9fb3d6" stroke-width="2"/>
+            <rect x="300" y="150" width="130" height="10" fill="rgba(159,179,214,.20)" stroke="#9fb3d6" stroke-width="2"/>
+            <rect x="300" y="160" width="130" height="100" fill="none" stroke="#9fb3d6" stroke-width="2" stroke-dasharray="5 4"/>
+            <rect x="300" y="140" width="130" height="10" fill="rgba(77,134,255,.16)" stroke="#4d86ff" stroke-width="1.5"/>
+            <rect x="300" y="90" width="130" height="50" fill="rgba(255,176,32,.10)" stroke="#ffb020" stroke-width="1.5"/>
+            <rect x="300" y="69" width="130" height="21" fill="rgba(77,134,255,.16)" stroke="#4d86ff" stroke-width="1.5"/>
+            <line x1="292" y1="60" x2="292" y2="150" stroke="#94a6c6" stroke-width="1.2" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+            <text x="284" y="108" fill="#e9effb" font-size="11" text-anchor="end">90</text>
+            <line x1="444" y1="150" x2="444" y2="160" stroke="#94a6c6" stroke-width="1.2"/>
+            <text x="450" y="158" fill="#94a6c6" font-size="11">10</text>
+            <line x1="444" y1="160" x2="444" y2="260" stroke="#94a6c6" stroke-width="1.2" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+            <text x="450" y="214" fill="#e9effb" font-size="11">100</text>
+            <line x1="462" y1="60" x2="462" y2="260" stroke="#94a6c6" stroke-width="1.2" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+            <text x="470" y="164" fill="#e9effb" font-size="11">200</text>
+            <text x="40" y="300" fill="#94a6c6" font-size="11">Синий — листы, жёлтый — пена, серый — упор</text>
+            <text x="40" y="320" fill="#6b7a97" font-size="12">Упор угловой · размеры в мм (не в масштабе)</text>
+          </svg>
+        </div>
+      </div>
+      <div class="sleeve-specs">
+        <div><b>Габарит</b> 130 × 130 × 200 мм</div>
+        <div><b>Основание</b> 100 мм, стенки 8 мм + крест 8 мм (полость снизу)</div>
+        <div><b>Плита</b> 10 мм; нижний лист ложится на неё внутрь L</div>
+        <div><b>Направляющая</b> 90 мм от плиты, L 8 мм, внутренний угол 114×114</div>
+        <div><b>Просвет</b> ~110 мм под нижним листом — для гаек/ключа снизу</div>
+        <div><b>Материал</b> PETG/PLA+, 4 периметра, 20–30 % заполнение, слой 0.2 мм</div>
+        <div><b>Печать</b> основанием вниз (полость открыта), без поддержек</div>
+        <div><b>Количество</b> 4 шт (по углам); снять после сушки</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACCEPT -->
+  <section class="panel" id="panel-split">
+    <div class="note" style="margin:0 0 18px; border-left-color:var(--amber)"><b>Это только разборный вариант.</b> Сначала соберите монолит по вкладке «Инструкция». Здесь — распил на два блока, верхняя накладка и повторная сборка.</div>
+    <div class="sleeve-card" style="margin-top:0">
+      <div class="viewer-head">
+        <div><h3>3D-стык: верх 160, без нижней</h3><p>Задний блок 12×120, передний 12×80; «Разнести» показывает накладку, болты, втулки и штифты</p></div>
+        <div class="viewer-tools">
+          <button class="toggle on" id="splitExplode">Разнести</button>
+          <button class="toggle on" id="splitPlates">Накладки</button>
+          <button class="toggle on" id="splitCarpet">Ковёр</button>
+          <button class="toggle on" id="splitDamp">Демпфер</button>
+          <button class="toggle on" id="splitFelt">Войлок</button>
+          <button class="toggle on" id="splitGrid">Сетка</button>
+        </div>
+      </div>
+      <div class="sleeve-3d" style="margin:0 20px 18px"><div id="splitHost"></div></div>
+      <div class="sleeve-specs" style="padding-top:0">
+        <div><b>Серый</b> — верхняя накладка; <b>синий</b> — болт; <b>тёмный</b> — втулка; <b>жёлтый</b> — штифт; <b>оранжевый</b> — опора 130; <b>светлый</b> — опора 80; <b>тёмные полосы</b> — CLD; <b>светлые полосы</b> — войлок; <b>дерево</b> — шпонка (опция); накладка на поверхности; нижней нет</div>
+      </div>
+    </div>
+
+    <div class="viewer-card">
+      <div class="viewer-head">
+        <div><h3>Сборный вариант: два блока</h3><p>Рез по y = 820 мм · верхняя накладка 160 · нижней нет · ковёр на липучках</p></div>
+      </div>
+      <div class="sleeve-grid">
+        <div class="sleeve-draw">
+          <svg viewBox="0 0 300 300" role="img" aria-label="Схема реза и стыка">
+            <rect x="20" y="20" width="260" height="260" fill="none" stroke="#6b7a97" stroke-width="1.2"/>
+            <rect x="20" y="20" width="260" height="111.3" fill="rgba(255,176,32,.07)"/>
+            <rect x="20" y="131.3" width="260" height="148.7" fill="rgba(77,134,255,.06)"/>
+            <rect x="20" y="121" width="260" height="20.5" fill="rgba(159,179,214,.16)" stroke="#9fb3d6" stroke-width="1"/>
+            <line x1="20" y1="131.3" x2="280" y2="131.3" stroke="#ff5d6c" stroke-width="2" stroke-dasharray="6 4"/>
+            <!-- rear 120 pads -->
+            <g fill="none" stroke="#ffb020" stroke-width="1.2">
+              <rect x="34.5" y="34.5" width="22.2" height="22.2"/><rect x="76.2" y="34.5" width="22.2" height="22.2"/><rect x="118.0" y="34.5" width="22.2" height="22.2"/><rect x="159.8" y="34.5" width="22.2" height="22.2"/><rect x="201.5" y="34.5" width="22.2" height="22.2"/><rect x="243.3" y="34.5" width="22.2" height="22.2"/>
+              <rect x="34.5" y="104.1" width="22.2" height="22.2"/><rect x="76.2" y="104.1" width="22.2" height="22.2"/><rect x="118.0" y="104.1" width="22.2" height="22.2"/><rect x="159.8" y="104.1" width="22.2" height="22.2"/><rect x="201.5" y="104.1" width="22.2" height="22.2"/><rect x="243.3" y="104.1" width="22.2" height="22.2"/>
+            </g>
+            <!-- front 80 pads -->
+            <g fill="none" stroke="#4d86ff" stroke-width="1.2">
+              <rect x="38.8" y="178" width="13.6" height="13.6"/><rect x="80.5" y="178" width="13.6" height="13.6"/><rect x="122.3" y="178" width="13.6" height="13.6"/><rect x="164.1" y="178" width="13.6" height="13.6"/><rect x="205.8" y="178" width="13.6" height="13.6"/><rect x="247.6" y="178" width="13.6" height="13.6"/>
+              <rect x="38.8" y="247.6" width="13.6" height="13.6"/><rect x="80.5" y="247.6" width="13.6" height="13.6"/><rect x="122.3" y="247.6" width="13.6" height="13.6"/><rect x="164.1" y="247.6" width="13.6" height="13.6"/><rect x="205.8" y="247.6" width="13.6" height="13.6"/><rect x="247.6" y="247.6" width="13.6" height="13.6"/>
+            </g>
+            <!-- studs -->
+            <g fill="#9fb3d6">
+              <circle cx="66.5" cy="80.4" r="2.2"/><circle cx="108.2" cy="80.4" r="2.2"/><circle cx="150" cy="80.4" r="2.2"/><circle cx="191.7" cy="80.4" r="2.2"/><circle cx="233.5" cy="80.4" r="2.2"/>
+              <circle cx="66.5" cy="150" r="2.2"/><circle cx="108.2" cy="150" r="2.2"/><circle cx="150" cy="150" r="2.2"/><circle cx="191.7" cy="150" r="2.2"/><circle cx="233.5" cy="150" r="2.2"/>
+              <circle cx="66.5" cy="219.6" r="2.2"/><circle cx="108.2" cy="219.6" r="2.2"/><circle cx="150" cy="219.6" r="2.2"/><circle cx="191.7" cy="219.6" r="2.2"/><circle cx="233.5" cy="219.6" r="2.2"/>
+            </g>
+            <!-- dowels -->
+            <g fill="none" stroke="#e9effb" stroke-width="1.4">
+              <circle cx="71.1" cy="131.3" r="3.2"/><circle cx="150" cy="131.3" r="3.2"/><circle cx="228.9" cy="131.3" r="3.2"/>
+            </g>
+            <text x="150" y="74" fill="#e9effb" font-size="12" text-anchor="middle">ЗАДНИЙ 705</text>
+            <text x="150" y="216" fill="#e9effb" font-size="12" text-anchor="middle">ПЕРЕДНИЙ 820</text>
+            <text x="286" y="128" fill="#ff8a95" font-size="10">рез 820</text>
+            <text x="286" y="143" fill="#9fb3d6" font-size="10">накладка 160</text>
+            <text x="16" y="16" fill="#6b7a97" font-size="10">1525 × 1525</text>
+          </svg>
+        </div>
+        <div class="sleeve-draw">
+          <svg viewBox="0 0 520 220" role="img" aria-label="Разрез стыка">
+            <rect x="80" y="26" width="360" height="3" fill="rgba(159,179,214,.35)"/>
+            <rect x="80" y="29" width="360" height="2" fill="rgba(255,176,32,.35)"/>
+            <rect x="180" y="31" width="160" height="6" fill="rgba(255,176,32,.25)" stroke="#ffb020"/>
+            <rect x="80" y="37" width="360" height="21" fill="rgba(77,134,255,.10)" stroke="#4d86ff"/>
+            <rect x="80" y="58" width="360" height="50" fill="none" stroke="#6b7a97" stroke-dasharray="4 4"/>
+            <rect x="80" y="108" width="360" height="10" fill="rgba(77,134,255,.10)" stroke="#4d86ff"/>
+            <rect x="245" y="108" width="30" height="6" fill="rgba(176,137,90,.55)" stroke="#b0895a"/>
+            <rect x="258" y="31" width="4" height="77" fill="#ff8a95" opacity=".18"/>
+            <g stroke="#9fb3d6" stroke-width="2">
+              <line x1="214" y1="30" x2="214" y2="56"/><line x1="306" y1="30" x2="306" y2="56"/>
+            </g>
+            <g fill="rgba(42,51,70,.85)" stroke="#9fb3d6" stroke-width="1">
+              <rect x="209" y="48" width="10" height="10"/><rect x="301" y="48" width="10" height="10"/>
+            </g>
+            <text x="196" y="56" fill="#9fb3d6" font-size="9" text-anchor="end">втулка</text>
+            <text x="196" y="115" fill="#b0895a" font-size="9" text-anchor="end">шпонка 6×30 (опция)</text>
+            <circle cx="260" cy="47" r="3.2" fill="none" stroke="#e9effb" stroke-width="1.4"/>
+            <text x="92" y="22" fill="#9fb3d6" font-size="10">ковёр + Velcro</text>
+            <text x="348" y="35" fill="#ffb020" font-size="10">верхняя накладка 6×160 (на поверхности)</text>
+            <text x="58" y="50" fill="#e9effb" font-size="10">21</text>
+            <text x="58" y="86" fill="#6b7a97" font-size="10">50</text>
+            <text x="58" y="116" fill="#e9effb" font-size="10">10</text>
+            <text x="260" y="205" fill="#6b7a97" font-size="10" text-anchor="middle">нижней стальной накладки нет</text>
+            <text x="260" y="76" fill="#6b7a97" font-size="10" text-anchor="middle">воздух</text>
+            <text x="260" y="90" fill="#6b7a97" font-size="10" text-anchor="middle">(пена вне стыка)</text>
+          </svg>
+        </div>
+      </div>
+      <div class="sleeve-specs">
+        <div><b>Линия реза</b> y = 820 мм — в зазоре между опорами 558.3 и 966.7</div>
+        <div><b>Задний блок</b> 1525 × 705 · 12 опор 130×130 · 5 шпилек</div>
+        <div><b>Передний блок</b> 1525 × 820 · 12 опор 80×80 · 10 шпилек</div>
+        <div><b>Верхняя накладка</b> сталь 6×160×1525 — <b>на поверхность, без паза</b>; кромки 2×45°; 10×M6 (774/866); 3 штифта Ø8</div>
+        <div><b>Нижней накладки нет</b> — жёсткий торец; шпонка 6×30 (опция) или 2–3 Ø6 штифта</div>
+        <div><b>Зазор</b> жёсткий стык + шпонка; мягкой ленты нет</div>
+        <div><b>Осадка/шимы</b> ≤0.3 мм; при ступеньке ~0.8 мм верх 160×6 перегружена</div>
+        <div><b>Ковёр</b> Velcro 50 мм, два куска 705/820, шов по стыку</div>
+        <div><b>Разборка</b> снять ковёр → болты → верхнюю накладку → штифты → развести блоки</div>
+      </div>
+    </div>
+
+    <div class="sleeve-card" style="margin-top:18px">
+      <div class="viewer-head">
+        <div><h3>Верхняя стальная накладка — 3D и чертёж</h3><p>1 шт · 1525×160×6 · 10×M6 · кромки 2×45°</p></div>
+      </div>
+      <div class="sleeve-grid">
+        <div class="sleeve-3d">
+          <div id="plateHost"></div>
+          <div class="sleeve-tools">
+            <button class="toggle on" id="plateHoles">Отверстия</button>
+            <button class="toggle" id="plateGhost">Показать лист</button>
+            <button class="toggle" id="plateSTL">Скачать STL</button>
+          </div>
+        </div>
+        <div class="sleeve-draw">
+          <svg viewBox="0 0 560 380" role="img" aria-label="Чертёж верхней накладки">
+            <rect x="30" y="40" width="488" height="51.2" fill="rgba(159,179,214,.12)" stroke="#9fb3d6" stroke-width="1.5"/>
+            <line x1="30" y1="65.6" x2="518" y2="65.6" stroke="#ff8a95" stroke-dasharray="5 4"/>
+            <g fill="none" stroke="#4d86ff" stroke-width="1">
+              <circle cx="100.4" cy="56" r="1.9"/><circle cx="183.6" cy="56" r="1.9"/><circle cx="274" cy="56" r="1.9"/><circle cx="364.4" cy="56" r="1.9"/><circle cx="447.6" cy="56" r="1.9"/>
+              <circle cx="100.4" cy="75.2" r="1.9"/><circle cx="183.6" cy="75.2" r="1.9"/><circle cx="274" cy="75.2" r="1.9"/><circle cx="364.4" cy="75.2" r="1.9"/><circle cx="447.6" cy="75.2" r="1.9"/>
+            </g>
+            <g fill="#4d86ff">
+              <circle cx="100.4" cy="56" r="1.1"/><circle cx="183.6" cy="56" r="1.1"/><circle cx="274" cy="56" r="1.1"/><circle cx="364.4" cy="56" r="1.1"/><circle cx="447.6" cy="56" r="1.1"/>
+              <circle cx="100.4" cy="75.2" r="1.1"/><circle cx="183.6" cy="75.2" r="1.1"/><circle cx="274" cy="75.2" r="1.1"/><circle cx="364.4" cy="75.2" r="1.1"/><circle cx="447.6" cy="75.2" r="1.1"/>
+            </g>
+            <line x1="30" y1="25" x2="518" y2="25" stroke="#94a6c6" stroke-width="1"/>
+            <text x="274" y="18" fill="#e9effb" font-size="11" text-anchor="middle">1525</text>
+            <line x1="18" y1="40" x2="18" y2="91.2" stroke="#94a6c6" stroke-width="1"/>
+            <text x="10" y="70" fill="#e9effb" font-size="11" text-anchor="end">160</text>
+            <text x="100.4" y="105" fill="#94a6c6" font-size="8" text-anchor="middle">220</text>
+            <text x="183.6" y="105" fill="#94a6c6" font-size="8" text-anchor="middle">480</text>
+            <text x="274" y="105" fill="#94a6c6" font-size="8" text-anchor="middle">762.5</text>
+            <text x="364.4" y="105" fill="#94a6c6" font-size="8" text-anchor="middle">1045</text>
+            <text x="447.6" y="105" fill="#94a6c6" font-size="8" text-anchor="middle">1305</text>
+            <text x="524" y="66" fill="#ff8a95" font-size="8">стык 820</text>
+            <text x="30" y="125" fill="#94a6c6" font-size="8">ряды 50 / 110; отверстия Ø6.6; зенковка 90° Ø12; кромки 2×45°</text>
+            <rect x="40" y="180" width="480" height="18" fill="rgba(159,179,214,.12)" stroke="#9fb3d6" stroke-width="1.5"/>
+            <path d="M250 180 L270 198 L290 180" fill="#2a3346" stroke="#4d86ff" stroke-width="1"/>
+            <line x1="270" y1="180" x2="270" y2="198" stroke="#4d86ff" stroke-width="1"/>
+            <text x="40" y="170" fill="#e9effb" font-size="10">разрез по отверстию</text>
+            <text x="270" y="168" fill="#ffb020" font-size="9" text-anchor="middle">6</text>
+            <text x="295" y="178" fill="#ffb020" font-size="9">зенковка 90° Ø12</text>
+            <text x="40" y="215" fill="#94a6c6" font-size="8">Ø6.6 — 10 отв.; сталь 6 мм; масса ~11.5 кг</text>
+          </svg>
+        </div>
+      </div>
+      <div class="sleeve-specs">
+        <div><b>Габарит</b> 1525 × 160 × 6 мм; сталь S235/S355</div>
+        <div><b>Отверстия</b> 10 × Ø6.6; зенковка 90° Ø12; x=220/480/762.5/1045/1305; ряды 50/110 (y=790/850; 30 от стыка)</div>
+        <div><b>Кромки</b> 2×45° по верхнему контуру</div>
+        <div><b>Крепёж</b> 10 болтов M6×16 + 10 втулок M6×10</div>
+        <div><b>Штифты</b> 3×Ø8×40 — под накладкой, в верхнем листе; в накладке отверстий нет</div>
+        <div><b>Монтаж</b> на поверхность, без паза; 6 мм скрываются ковролином и барабанным ковром</div>
+        <div><b>STL</b> top-plate-1525x160x6.stl; зенковка — сверлом после сверления</div>
+      </div>
+    </div>
+
+    <div class="mat-card" style="margin-top:18px">
+      <h3>Полу-модель (calc_split_a14.py)</h3>
+      <table style="width:100%; border-collapse:collapse; font-size:13.5px">
+        <thead>
+          <tr style="color:var(--muted); text-align:left">
+            <th style="padding:6px 8px; border-bottom:1px solid var(--line)">Параметр</th>
+            <th style="padding:6px 8px; border-bottom:1px solid var(--line)">Задний</th>
+            <th style="padding:6px 8px; border-bottom:1px solid var(--line)">Передний</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:6px 8px; border-bottom:1px solid var(--line)">Масса изолируемая, кг</td><td>121.52</td><td>40.80</td></tr>
+          <tr><td style="padding:6px 8px; border-bottom:1px solid var(--line)">Площадь пены, м²</td><td>0.2028</td><td>0.0768</td></tr>
+          <tr><td style="padding:6px 8px; border-bottom:1px solid var(--line)">fn, Гц</td><td>18.84</td><td>20.01</td></tr>
+          <tr><td style="padding:6px 8px; border-bottom:1px solid var(--line)">σ_max, Н/мм²</td><td>0.01042</td><td>0.00811</td></tr>
+          <tr><td style="padding:6px 8px; border-bottom:1px solid var(--line)">util стат / дин (k=2)</td><td>0.44 / 0.66</td><td>0.38 / 0.57</td></tr>
+          <tr><td style="padding:6px 8px; border-bottom:1px solid var(--line)">Осадка пены, мм</td><td>1.74</td><td>1.35</td></tr>
+          <tr><td style="padding:6px 8px; border-bottom:1px solid var(--line)">Прогиб плиты, мм</td><td>0.44</td><td>0.44</td></tr>
+          <tr><td style="padding:6px 8px">Сумма, мм</td><td>2.18</td><td>1.80</td></tr>
+        </tbody>
+      </table>
+      <div class="note" style="margin-top:12px">Свободная ступенька без сплайса +0.38 мм; со сплайсом верх заподлицо. Задний fn 18.84 Гц, передний 20.01 Гц — оба в полосе 15.8–21.6 Гц; дефлексия &lt; 4.5 мм. Учтён CLD 2.5/3.0 кг на блок; войлок на нижнем листе в изолируемую массу не входит.</div>
+    </div>
+
+    <div class="mat-card" style="margin-top:18px">
+      <h3>Проверка стыка (calc_joint.py)</h3>
+      <table style="width:100%; border-collapse:collapse; font-size:13px">
+        <thead><tr style="color:var(--muted); text-align:left">
+          <th style="padding:6px 8px; border-bottom:1px solid var(--line)">Схема</th>
+          <th style="padding:6px 8px; border-bottom:1px solid var(--line)">Верх, МПа</th>
+          <th style="padding:6px 8px; border-bottom:1px solid var(--line)">Низ, МПа</th>
+          <th style="padding:6px 8px; border-bottom:1px solid var(--line)">SF</th>
+        </tr></thead>
+        <tbody>
+          <tr><td style="padding:6px 8px; border-bottom:1px solid var(--line)">160/6, шимы 0.85</td><td>385</td><td>—</td><td>0.61</td></tr>
+          <tr><td style="padding:6px 8px; border-bottom:1px solid var(--line)">160/6, шимы 0.30</td><td>139</td><td>—</td><td>1.69</td></tr>
+          <tr><td style="padding:6px 8px">140/6, шимы 0.30</td><td>140</td><td>—</td><td>1.68</td></tr>
+        </tbody>
+      </table>
+      <div class="note" style="margin-top:12px">Нижней накладки нет. Болты 774/866 (вне опор), шимы ≤0.3 мм. Верхней 160×6 достаточно: SF 1.69. Таблица — консервативная оценка A11 (0.85 мм); при A14 ступенька 0.38 мм — вывод тот же.</div>
+    </div>
+
+    <div class="mat-card" style="margin-top:18px">
+      <h3>Что нужно для стыка</h3>
+      <div class="sleeve-specs" style="padding:0">
+        <div><b>Верх</b> сталь 6×160×1525 — 1; болт M6×16 — 10; втулка M6×10 — 10; штифт Ø8×40 — 3; паз не нужен</div>
+        <div><b>Низ</b> накладки нет; шпонка 6×30 (опция) или 3×Ø6×30 штифта; жёсткий торец</div>
+        <div><b>Зазор</b> без мягкой ленты; шпонка + жёсткий стык</div>
+        <div><b>Ковёр</b> Velcro 50 мм — ~10 м; два куска 1525×705 и 1525×820</div>
+        <div><b>Шимы</b> 0.1/0.2/0.5/1 мм — до ≤0.3 мм</div>
+        <div><b>Инструмент</b> фрезер + фрезы 6/4 мм; сверла Ø6/Ø8; шестигранник M6; струбцины; циркулярка/погружная; сабельная/осциллирующая; шина</div>
+      </div>
+    </div>
+
+    <div class="mat-card" style="margin-top:18px">
+      <h3>Крепление листов к накладкам</h3>
+      <div class="sleeve-specs" style="padding:0">
+        <div><b>Принцип</b> накладки не клеятся — только болты; стык остаётся разборным.</div>
+        <div><b>Верх</b> накладка 6×160 <b>на поверхность</b>, кромки 2×45°; болт M6×16 → накладка → лист 21 → втулка M6×10; 5 болтов на блок, 774/866.</div>
+        <div><b>Низ</b> накладки нет: жёсткий торец + шпонка 6×30 в оба нижних листа.</div>
+        <div><b>Работа</b> накладка — одна на весь стык, берёт изгиб; штифты — сдвиг и центровка.</div>
+        <div><b>Затяжка</b> M6 5–6 Н·м; фиксатор резьбы; через неделю — протяжка.</div>
+        <div><b>Клей</b> между сталью и деревом нет; паз — воск/лак; штифты не клеить.</div>
+        <div><b>Осадка</b> шимы ≤0.3 мм; иначе верх 160×6 перегружена (см. проверку стыка).</div>
+      </div>
+    </div>
+
+    <div class="mat-card" style="margin-top:18px">
+      <h3>Инструкция по сборке двух блоков</h3>
+      <ol style="margin:0 0 0 18px; padding:0; line-height:1.7">
+        <li><b>После склейки.</b> Выдержать 48 ч (полная прочность 7 сут). Снять шпильки/втулки, заглушить 15 отверстий.</li>
+        <li><b>Разметка.</b> Линия y=820 в зазоре между опорами 558.3 и 966.7.</li>
+        <li><b>Рез.</b> Верх — циркуляркой/погружной на 21 мм по шине; низ — сабельной/осциллирующей на 10 мм; пену и шпильки не задевать. Керф ~3 мм.</li>
+        <li><b>Торцы.</b> Промазать срезы листов PU/лаком; сушить.</li>
+        <li><b>Верх без паза.</b> Накладка 6×160 на поверхность, кромки 2×45°; низ — жёсткий торец; шпонка 6×30 (опция; 2–3 Ø6 штифта).</li>
+        <li><b>Штифты.</b> Верх: 3 отв. Ø8×20 на блок (x=395/885/1130). Скользящая посадка, не клеить.</li>
+        <li><b>Резьба.</b> Верх: 10 втулок M6×10 (5 на блок, 774/866). Отверстия — по накладке.</li>
+        <li><b>Сборка.</b> PU на торцы и в паз; шпонка; штифты; верхняя накладка; болты; струбцины. Сушить 24 ч.</li>
+        <li><b>Контроль.</b> Шина по верху: ступенька ≤0.3 мм; при необходимости подтянуть болты/шлифануть паз.</li>
+        <li><b>Ковёр.</b> Velcro-петля на дерево с двух сторон от накладки; крюк на ковёр; два куска; шов по стыку; периметр + 3–4 полосы; свес ≤30 мм.</li>
+        <li><b>Разборка.</b> Ковёр; верхние болты; верхняя накладка; штифты; развести блоки.</li>
+      </ol>
+      <div class="warn" style="margin-top:12px">Накладки и штифты не соединяют верх с низом — обхода пены нет. Ступеньки/порога нет: верх заподлицо.</div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-accept">
+    <div class="accept-list" id="acceptList"></div>
+    <div class="danger">
+      <h3>Остаточные риски</h3>
+      <ul>
+        <li>Кромка — только процедурная: 40 кг → util 2.19, 80 кг → 4.38. Бортиков нет; свес плиты до края 110 мм.</li>
+        <li>TDS клея и Sylomer SR28 запросить: праймер, время, ползучесть, допуск толщины, цену 0.6 м².</li>
+        <li>Прижим задаётся втулкой h по замеру (номинал 49.2 мм); фактический h — по 24 замерам.</li>
+        <li>Предел по массе ~110–112 кг (по динамике); при большем весе — пересчитать задние пятаки/добавить опоры.</li>
+        <li>CLD добавляет ~5.5 кг: `fn` 19.14, dyn util 0.79; не увеличивать суммарно больше 8 кг без пересчёта.</li>
+        <li>Войлок только сухой синтетический; не герметизировать полость, иначе влага/плесень.</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <b>Барабанный подиум · A14</b> — интерактивная инструкция. Числа из <span class="kbd">calc_case_a14.py</span> / <span class="kbd">calc5.py</span>.
+    Прогресс хранится локально в браузере.
+    <div class="reset"><button class="btn ghost" id="reset">Сбросить прогресс</button> <button class="btn ghost" onclick="window.print()">Печать / PDF</button></div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= DATA ================= */
+  const STEPS = [
+    { n:0, title:"Подготовка", time:"~1 ч", bullets:[
+      "Проверить ровность пола 2-м уровнем; при уклоне >0.3 % — вывести клиньями.",
+      "Отбраковать листы с покороблённостью >1.5 мм на 1.5 м; отшлифовать кромки, обеспылить.",
+      "Разметить 24 центра опор: x = 150 / 395 / 640 / 885 / 1130 / 1375; y = 150 / 558.3 / 966.7 / 1375.",
+      "Разметить 15 точек шпилек: x = 272.5 / 517.5 / 762.5 / 1007.5 / 1252.5; y = 354.2 / 762.5 / 1170.8.",
+      "Нарезать 15 шпилек M10 по 120 мм из двух метровых заготовок (+1 запас); снять фаску, прогнать гайки."
+    ], note:"Все точки шпилек — в зазорах между опорами, ни одна не проходит через пену." },
+
+    { n:1, title:"Раскрой пены", time:"~2–3 ч", bullets:[
+      "Нарезать 24 квадрата 80×80 (передние ряды) и 24 квадрата 130×130 (задние ряды) — всего 48 заготовок (0.5592 м²). Допуск +1/−0 мм.",
+      "Замерить все 48 заготовок толщиномером/штангенциркулем.",
+      "Скомплектовать 24 пары «толстый + тонкий» (только ДО склейки); разброс суммы ≤0.4–0.5 мм.",
+      "h = min(сумма пары + 2 клеевые плёнки) − 1.0 мм. Номинал 49.2 мм; втулки печатать ТОЛЬКО после 24 замеров (ожидаемо 48.9–49.5 мм)."
+    ], note:"h берётся от минимума 24 замеров, а не от медианы: иначе часть опор не коснётся верхнего листа. Втулки ещё не напечатаны — при Δh > 0.2 мм перепечатать все 15." },
+
+    { n:2, title:"Пресс на подставках", time:"~1–2 ч", bullets:[
+      "Нижний лист 10 мм положить на подставки ≥350–400 мм — нужен доступ к нижним гайкам.",
+      "Под 3 ряда шпилек — каулы 40×5 на ребро; под них — подставки.",
+      "Разметить контуры 24 опор, поставить упоры/шаблон, чтобы стопки не уезжали.",
+      "Просверлить 15 отверстий Ø11–12 в обоих листах пакетом, чтобы совпали. Сразу же — 10 отверстий Ø10×10 в верхнем листе под втулки верхней накладки (x=220/480/762.5/1045/1305; y=790/850).",
+      "После сверловки наклеить CLD 2.0–2.5 мм на нижнюю сторону верхнего листа — только между пятаками, с вырезами под 24 опоры и 15 отверстий. Пена должна клеиться к фанере, не к CLD.",
+      "Уложить войлок 10 мм на верхнюю сторону нижнего листа — только между пятаками, не под них. Зазор до верхнего листа/CLD ≥35 мм; не сжимать."
+    ], warn:"Без каула снизу лист 10 мм прогибается на ~3.2 мм между опорами — давление прижима уплывёт. CLD и войлок — не в силовой путь." },
+
+    { n:3, title:"Склейка половинок + низ", time:"24–48 ч", bullets:[
+      "Склейка половинок 25+25 → 50 мм: нанести 1K PU на одну из двух заготовок 25 мм — полосами/гребёнкой, не сплошным листом (влага должна пройти).",
+      "Совместить половинки, выровнять края; 4 торца каждой опоры не герметизировать.",
+      "Сразу же нанести 1K PU на низ собранной стопки и поставить её по контуру на нижний лист.",
+      "Накрыть верхним листом (сухие торцы), вставить 15 шпилек с втулками h, шайбами и гайками.",
+      "Затянуть крест-накрест до упора в втулку (2 прохода); сильнее нельзя — втулка замкнётся. Клей не должен попадать на CLD/войлок.",
+      "24–48 ч. Один прижим закрывает два шва: между половинками и к нижнему листу.",
+      "После сушки замерить высоту каждой из 24 опор и записать в карту. Подбор пар уже сделан на шаге 1 — после склейки он невозможен; выравнивание — только шимами между опорой и верхним листом на Этапе 2."
+    ], note:"Если склеиваете половинки заранее отдельно — 50 кг на стопку или струбцины, 24 ч, затем замер и только потом к нижнему листу." },
+
+    { n:4, title:"Сухая сборка", time:"~1 ч", bullets:[
+      "Снять верхний лист.",
+      "Составить протокол на 24 строки: № опоры — высота — h — шим — зазор.",
+      "Проверить плоскость низа ≤1 мм на 1.5 м; при необходимости — жёсткие шимы на торцы опор (под верхний лист), т.к. низ уже приклеен.",
+      "Склеить свидетель-образец 80×80 в тот же замес — контроль адгезии."
+    ], note:"После склейки к обоим листам опоры недоступны — «щуп под опорой» больше не сработает." },
+
+    { n:5, title:"Этап 2 — верх", time:"24–48 ч", bullets:[
+      "Нанести 1K PU на верхние торцы опор (полосами).",
+      "Опустить верхний лист по шпилькам-направляющим.",
+      "Затянуть в те же втулки h крест-накрест. 24–48 ч."
+    ], note:"Те же 15 шпилек служат направляющими; вынимаются только после полной полимеризации." },
+
+    { n:6, title:"Финал", time:"~1 ч + 7 сут", bullets:[
+      "Снять гайки, вынуть шпильки и втулки.",
+      "Заделать 15 отверстий Ø12 пробками + герметик; верхние скрыть ковром.",
+      "Вынуть подставки, опустить подиум на пол.",
+      "Полная нагрузка — не раньше 7 сут."
+    ], warn:"Любая оставленная шпилька — жёсткий байпас: изоляция исчезает." },
+
+    { n:7, title:"Покрытия", time:"~2 ч", bullets:[
+      "Ковёр сверху: свес ≤30 мм, не на пол; на липучках Velcro, не на клею; кромки — клей/степлер.",
+      "Кромки — только на верхний лист, заход на низ ≤10 мм; не касаться нижнего листа/пола.",
+      "Полость не герметизировать; кабели — слабиной.",
+      "Маркировка кромки контрастной лентой."
+    ], note:"Правило: входить по середине, не вставать и не опираться на полосу 150 мм по периметру." }
+  ];
+
+  const MATERIALS = [
+    { g:"Плиты", items:[
+      ["Фанера берёза 1525×1525×21 мм","1 лист","верх; есть"],
+      ["Фанера берёза 1525×1525×10 мм","1 лист","низ; купить/вырезать"]
+    ]},
+    { g:"Пена", items:[
+      ["Sylomer SR28, 25 мм — 0.6 м² (400×1500)","1 лист","потребность 0.5592 м²; нарезать 24×80 + 24×130 (48 заготовок). Если продают только мат 1.2 м² — вариант теряет смысл"]
+    ]},
+    { g:"Демпфер и войлок", items:[
+      ["CLD 2.0–2.5 мм с фольгой (автомобильный вибродемпфер)","1.3–1.4 м² (5.0–5.5 кг)","на нижнюю сторону верхнего листа между пятаками; резать с вырезами под 24 опоры"],
+      ["Войлок 10 мм, ПП/полиэстер (иглопробивной)","1.8–2.0 м² (3–5 кг)","на нижний лист между пятаками; не под опоры, не сжимать"],
+      ["Валик прижимной + праймер для CLD","1","если требует производитель CLD"]
+    ]},
+    { g:"Клей и подготовка", items:[
+      ["1K PU (Soudaflex 40FC)","2–3 тубы 300 мл",""],
+      ["Наконечники + пистолет для тубы","1 + запас",""],
+      ["Праймер (по TDS клея)","1","если требуется"],
+      ["Обезжириватель (ИПС/этанол), ветошь","1",""],
+      ["Малярный скотч, плёнка","1 рулон / 4 м²",""]
+    ]},
+    { g:"Крепёж и прижим", items:[
+      ["Шпилька M10, 1 м — 2 шт","2 шт","нарезать 15×120 мм (+1 запас); расчёт: 10+49.2+21+2×16 ≈ 112 мм"],
+      ["Гайки M10 nyloc","30",""],
+      ["Шайбы M10 ∅30–40 мм, сталь 3 мм","30",""],
+      ["Втулки-ограничители h по замеру (номинал 49.2)","15","3D-печать после 24 замеров; диапазон 48.9–49.5"],
+      ["Каул: полоса 40×5, 1525 мм","3","на ребро"],
+      ["Подставки/козлы ≥350–400 мм","≥9","под каулы"],
+      ["Сверло Ø12 (шпильки M10)","1","15 отверстий Ø11–12 через оба листа"],
+      ["Шимы Al/ПВХ 0.1/0.2/0.5/1/2 мм","комплект",""]
+    ]},
+    { g:"РАЗБОРНЫЙ ВАРИАНТ — всё для двух блоков", opt:true, items:[
+      ["Сталь 6×160×1525","1","верхняя накладка, на поверхность"],
+      ["Болт M6×16","10","в втулки"],
+      ["Втулка резьбовая M6×10","10","в верхний лист"],
+      ["Штифт Ø8×40","3","верх, x=395/885/1130"],
+      ["Шпонка 6×30×1525","1","низ, жёсткий торец (опция)"],
+      ["Штифт Ø6×30","3","низ, вместо шпонки (опция)"],
+      ["Шимы 0.1/0.2/0.5/1 мм","комплект","до ≤0.3 мм"],
+      ["Сверло Ø10","1","втулки"],
+      ["Сверло Ø8","1","штифты"],
+      ["Зенковка 90° Ø12","1","под M6"],
+      ["Фиксатор резьбы","1","M6"],
+      ["Пила / полотно","1","верх 21 / низ 10"],
+      ["Ковролин — 2 куска 1525×705 и 1525×820","2","из основного или докупить"],
+      ["Лента Velcro 50 мм","~10 м","если не в основной"],
+      ["Струбцины","4–6","при сборке стыка"]
+    ]},
+    { g:"Покрытия", items:[
+      ["Ковролин барабанный","≤1.585×1.585 м",""],
+      ["Ковролин на кромки","≈0.65 м²",""],
+      ["Ковёр под подиум","2–3 мм, 2.33 м²",""],
+      ["Лента Velcro 50 мм (петля+крюк)","~10 м","ковёр съёмный, не на клею"],
+      ["Клей для кромок / степлер + скобы","по расходу","только кромки"],
+      ["Контрастная лента для маркировки","6.5 м",""]
+    ]},
+    { g:"Заделка отверстий", items:[
+      ["Пробки деревянные Ø12","15",""],
+      ["PU-герметик/шпаклёвка по дереву","1",""]
+    ]},
+    { g:"СИЗ и расходники", items:[
+      ["Перчатки нитриловые","1 уп.",""],
+      ["Очки защитные","1",""],
+      ["Респиратор P2","1",""],
+      ["Наждачная бумага P120–P180","2 листа",""]
+    ]}
+  ];
+
+  const ACCEPT = [
+    ["Протокол сухой сборки","24 строки + свидетель-образец 80×80."],
+    ["Плоскость низа","≤1 мм на 1.5 м; все 24 стопки замерены."],
+    ["Карта высот деки","до нагрузки ≤2 мм на 1.5 м; под нагрузкой ~3.2 — норма."],
+    ["Просадка","средняя ~1.0 мм (0.3–2.1) через 2–4 недели."],
+    ["FFT","вертикаль 15.8–21.6 Гц; сдвиг 11.7, качание ~13.0 — в полосе 9–13."],
+    ["Демпфер/войлок","CLD приклеен без пузырей и не под пятаками; войлок сухой, не касается верхнего листа, не сжат; полость открыта."],
+    ["Изоляция путей","ковёр, полость, кабели не связывают листы."]
+  ];
+
+  /* ================= STORAGE ================= */
+  const LS_STEPS="podium-steps-v1", LS_MATS="podium-mats-v1";
+  const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+  const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  let done = new Set(load(LS_STEPS,[]));
+  let mats = new Set(load(LS_MATS,[]));
+  let active = 0;
+
+  /* ================= TABS ================= */
+  const tabs=[...document.querySelectorAll(".tab")];
+  const panels={steps:document.getElementById("panel-steps"),materials:document.getElementById("panel-materials"),scheme:document.getElementById("panel-scheme"),split:document.getElementById("panel-split"),accept:document.getElementById("panel-accept")};
+  tabs.forEach(t=>t.addEventListener("click",()=>{
+    tabs.forEach(x=>x.classList.toggle("active",x===t));
+    Object.entries(panels).forEach(([k,p])=>p.classList.toggle("active",k===t.dataset.tab));
+    window.scrollTo({top:0,behavior:"smooth"});
+  }));
+
+  /* ================= PROGRESS ================= */
+  function updateProgress(){
+    const p = Math.round(done.size/STEPS.length*100);
+    document.getElementById("bar").style.width = p+"%";
+  }
+
+  /* ================= DOM HELPERS ================= */
+  function h(tag, attrs, ...children){
+    const el=document.createElement(tag);
+    if(attrs){
+      for(const k of Object.keys(attrs)){
+        const v=attrs[k];
+        if(k==="class") el.className=v;
+        else if(k==="dataset") Object.assign(el.dataset,v);
+        else if(k==="checked") el.checked=!!v;
+        else if(k==="disabled") el.disabled=!!v;
+        else el.setAttribute(k,v);
+      }
+    }
+    for(const c of children){
+      if(c===null||c===undefined||c===false) continue;
+      el.append(c.nodeType?c:document.createTextNode(String(c)));
+    }
+    return el;
+  }
+  const SVGNS="http://www.w3.org/2000/svg";
+  function svgFrom(str){
+    return new DOMParser().parseFromString(str,"image/svg+xml").documentElement;
+  }
+  function tickSvg(){
+    const svg=document.createElementNS(SVGNS,"svg");
+    svg.setAttribute("width","12"); svg.setAttribute("height","12"); svg.setAttribute("viewBox","0 0 24 24");
+    const p=document.createElementNS(SVGNS,"path");
+    p.setAttribute("d","M20 6 9 17l-5-5");
+    p.setAttribute("fill","none"); p.setAttribute("stroke","#06210f");
+    p.setAttribute("stroke-width","3.5"); p.setAttribute("stroke-linecap","round"); p.setAttribute("stroke-linejoin","round");
+    svg.append(p);
+    return svg;
+  }
+
+  /* ================= STEPPER ================= */
+  const list=document.getElementById("stepList");
+  const body=document.getElementById("stepBody");
+
+  function renderList(){
+    const frag=document.createDocumentFragment();
+    STEPS.forEach(s=>{
+      const btn=h("button",{class:`step-item ${s.n===active?"active":""} ${done.has(s.n)?"done":""}`});
+      btn.dataset.n=String(s.n);
+      btn.append(h("span",{class:"num"}, done.has(s.n)?"✓":String(s.n)));
+      const wrap=h("span");
+      wrap.append(h("span",{class:"st-title"}, s.title));
+      wrap.append(h("span",{class:"st-sub"}, `Шаг ${s.n} · ${s.time}`));
+      btn.append(wrap);
+      btn.addEventListener("click",()=>{active=s.n; renderList(); renderBody(); window.scrollTo({top:0,behavior:"smooth"});});
+      frag.append(btn);
+    });
+    list.replaceChildren(frag);
+  }
+
+  function renderBody(){
+    const s=STEPS[active];
+    const isDone=done.has(s.n);
+    const frag=document.createDocumentFragment();
+    frag.append(h("h2",null,s.title));
+    const meta=h("div",{class:"step-meta"});
+    meta.append(h("span",{class:"chip"},`Шаг ${s.n} из ${STEPS.length-1}`));
+    meta.append(h("span",{class:"chip"},s.time));
+    if(isDone) meta.append(h("span",{class:"chip ok"},"выполнено"));
+    frag.append(meta);
+    const ul=h("ul",{class:"bullets"});
+    s.bullets.forEach(b=>ul.append(h("li",null,b)));
+    frag.append(ul);
+    if(s.note) frag.append(h("div",{class:"note"},s.note));
+    if(s.warn) frag.append(h("div",{class:"warn"},s.warn));
+    const nav=h("div",{class:"step-nav"});
+    const prev=h("button",{class:"btn ghost"},"← Назад");
+    prev.disabled=active===0;
+    prev.addEventListener("click",()=>{if(active>0){active--;renderList();renderBody();}});
+    const right=h("div",{class:"step-nav-right"});
+    const toggle=h("button",{class:`btn ${isDone?"":"primary"}`}, isDone?"Снять отметку":"Отметить выполненным");
+    toggle.addEventListener("click",()=>{
+      if(done.has(s.n)) done.delete(s.n); else done.add(s.n);
+      save(LS_STEPS,[...done]); updateProgress(); renderList(); renderBody();
+    });
+    const next=h("button",{class:"btn"},"Далее →");
+    next.disabled=active===STEPS.length-1;
+    next.addEventListener("click",()=>{if(active<STEPS.length-1){active++;renderList();renderBody();}});
+    right.append(toggle,next);
+    nav.append(prev,right);
+    frag.append(nav);
+    body.replaceChildren(frag);
+  }
+
+  /* ================= MATERIALS ================= */
+  const matsEl=document.getElementById("mats");
+  function renderMats(){
+    const frag=document.createDocumentFragment();
+    MATERIALS.forEach((grp,gi)=>{
+      const card=h("div",{class:"mat-card"+(grp.opt?" opt":"")});
+      card.append(h("h3",null,grp.g));
+      grp.items.forEach((it,ii)=>{
+        const key=`${gi}-${ii}`;
+        const input=h("input",{type:"checkbox"});
+        input.checked=mats.has(key);
+        input.dataset.key=key;
+        input.addEventListener("change",()=>{
+          if(input.checked) mats.add(key); else mats.delete(key);
+          save(LS_MATS,[...mats]);
+        });
+        const box=h("span",{class:"box"});
+        box.append(tickSvg());
+        const ct=h("span",{class:"ct"});
+        ct.append(h("b",null,it[0]));
+        ct.append(h("span",{class:"q"}, it[1]+(it[2]?" · "+it[2]:"")));
+        card.append(h("label",{class:"check"}, input, box, ct));
+      });
+      frag.append(card);
+    });
+    matsEl.replaceChildren(frag);
+  }
+
+  /* ================= ACCEPT ================= */
+  const acceptEl=document.getElementById("acceptList");
+  (function renderAccept(){
+    const frag=document.createDocumentFragment();
+    ACCEPT.forEach((a,i)=>{
+      const d=h("div",{class:"acc"});
+      d.append(h("span",{class:"n"},String(i+1)));
+      const span=h("span");
+      span.append(h("b",null,a[0]));
+      span.append(h("span",{class:"q"},a[1]));
+      d.append(span);
+      frag.append(d);
+    });
+    acceptEl.replaceChildren(frag);
+  })();
+
+  /* ================= INIT ================= */
+  renderList(); renderBody(); renderMats(); updateProgress();
+  document.getElementById("reset").addEventListener("click",()=>{
+    done=new Set(); mats=new Set();
+    save(LS_STEPS,[]); save(LS_MATS,[]);
+    updateProgress(); renderList(); renderBody(); renderMats();
+  });
+
+})();
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+(async () => {
+  const loading = document.getElementById("loading3d");
+  try {
+    const THREE = await import("three");
+    const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+
+    const host = document.getElementById("canvasHost");
+    const viewer = document.getElementById("viewer");
+    const tooltip = document.getElementById("tooltip");
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, 1, 1, 3000);
+    camera.position.set(160, 120, 170);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    host.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 70;
+    controls.maxDistance = 560;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.target.set(0, 5, 0);
+    controls.autoRotateSpeed = 0.9;
+
+    scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x141b28, 1.1));
+    const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(120, 220, 90); scene.add(key);
+    const fill = new THREE.DirectionalLight(0xffd9a0, 1.0); fill.position.set(-140, 90, -80); scene.add(fill);
+    const rim = new THREE.DirectionalLight(0x7aa2ff, 0.8); rim.position.set(-60, 40, 160); scene.add(rim);
+
+    // Wood texture
+    function woodTexture(){
+      const c = document.createElement("canvas"); c.width = 512; c.height = 512;
+      const g = c.getContext("2d");
+      g.fillStyle = "#c99a5b"; g.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 240; i++) {
+        const y = Math.random() * 512;
+        g.strokeStyle = `rgba(${120 + (Math.random() * 60 | 0)},${70 + (Math.random() * 40 | 0)},${30 + (Math.random() * 20 | 0)},${0.05 + Math.random() * 0.12})`;
+        g.lineWidth = 1 + Math.random() * 3;
+        g.beginPath(); g.moveTo(0, y);
+        for (let x = 0; x <= 512; x += 14) g.lineTo(x, y + Math.sin(x * 0.02 + i) * 4);
+        g.stroke();
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(2, 2);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+    const woodTex = woodTexture();
+    const matWood = new THREE.MeshStandardMaterial({ map: woodTex, color: 0xffffff, roughness: 0.78, metalness: 0.04 });
+    const matFoam = new THREE.MeshStandardMaterial({ color: 0xffb020, roughness: 0.85, metalness: 0.02, emissive: 0x2a1600, emissiveIntensity: 0.35 });
+    const matFoam2 = new THREE.MeshStandardMaterial({ color: 0xffc44d, roughness: 0.85, metalness: 0.02, emissive: 0x2a1600, emissiveIntensity: 0.35 });
+    const matMetal = new THREE.MeshStandardMaterial({ color: 0xc7d0e0, metalness: 0.95, roughness: 0.28 });
+    const matSleeve = new THREE.MeshStandardMaterial({ color: 0x8fa4c8, metalness: 0.6, roughness: 0.4 });
+    const matCarpet = new THREE.MeshStandardMaterial({ color: 0x2b3448, roughness: 1, metalness: 0 });
+    const matCLD = new THREE.MeshStandardMaterial({ color: 0x30384a, roughness: 0.55, metalness: 0.35 });
+    const matFelt = new THREE.MeshStandardMaterial({ color: 0xb9b2a5, roughness: 1, metalness: 0 });
+    const matCaul = new THREE.MeshStandardMaterial({ color: 0x7a8aa8, metalness: 0.5, roughness: 0.5 });
+
+    const root = new THREE.Group(); scene.add(root);
+    const pickables = [];
+
+    function addMesh(mesh, info){
+      mesh.userData = Object.assign({}, mesh.userData || {}, info);
+      mesh.userData.baseEmissive = mesh.material.emissive ? mesh.material.emissive.getHex() : 0;
+      if (info && info.name) pickables.push(mesh);
+      return mesh;
+    }
+
+    // Bottom sheet 10 mm
+    const bottom = addMesh(new THREE.Mesh(new THREE.BoxGeometry(152.5, 1.0, 152.5), matWood.clone()), {
+      name: "Нижний лист", info: "Берёза 10 мм · 1525×1525"
+    });
+    bottom.position.y = 0.5; root.add(bottom);
+
+    // Pads
+    const PADS = [
+      {x:150,y:150,a:80,s:0.0032,u:0.15},{x:395,y:150,a:80,s:0.0038,u:0.18},
+      {x:640,y:150,a:80,s:0.0034,u:0.16},{x:885,y:150,a:80,s:0.0034,u:0.16},
+      {x:1130,y:150,a:80,s:0.0038,u:0.18},{x:1375,y:150,a:80,s:0.0032,u:0.15},
+      {x:150,y:558.3,a:80,s:0.0061,u:0.29},{x:395,y:558.3,a:80,s:0.0093,u:0.44},
+      {x:640,y:558.3,a:80,s:0.0112,u:0.52},{x:885,y:558.3,a:80,s:0.0111,u:0.52},
+      {x:1130,y:558.3,a:80,s:0.0091,u:0.42},{x:1375,y:558.3,a:80,s:0.0059,u:0.27},
+      {x:150,y:966.7,a:130,s:0.0038,u:0.16},{x:395,y:966.7,a:130,s:0.0124,u:0.52},
+      {x:640,y:966.7,a:130,s:0.0114,u:0.47},{x:885,y:966.7,a:130,s:0.0116,u:0.48},
+      {x:1130,y:966.7,a:130,s:0.0112,u:0.47},{x:1375,y:966.7,a:130,s:0.0033,u:0.14},
+      {x:150,y:1375,a:130,s:0.0022,u:0.09},{x:395,y:1375,a:130,s:0.0044,u:0.18},
+      {x:640,y:1375,a:130,s:0.0087,u:0.36},{x:885,y:1375,a:130,s:0.0088,u:0.37},
+      {x:1130,y:1375,a:130,s:0.0042,u:0.17},{x:1375,y:1375,a:130,s:0.0019,u:0.08}
+    ];
+    const padsGroup = new THREE.Group(); root.add(padsGroup);
+    PADS.forEach(p => {
+      const size = p.a / 10;
+      const mesh = addMesh(new THREE.Mesh(new THREE.BoxGeometry(size, 5, size), (p.a >= 130 ? matFoam : matFoam2).clone()), {
+        name: `Опора ${p.a}×${p.a}`,
+        info: `(${p.x}; ${p.y}) · σ ${p.s} Н/мм² · util ${p.u}`
+      });
+      mesh.position.set((p.x - 762.5) / 10, 3.5, (p.y - 762.5) / 10);
+      padsGroup.add(mesh);
+    });
+
+    // CLD + felt in the cavity (schematic bands between pad rows)
+    const ROWS = [
+      { y: 150, a: 80 }, { y: 558.3, a: 80 },
+      { y: 966.7, a: 130 }, { y: 1375, a: 130 }
+    ];
+    const cavityBands = [];
+    let prevTop = 0;
+    ROWS.forEach(r => {
+      cavityBands.push({ z0: prevTop, z1: r.y - r.a / 2 });
+      prevTop = r.y + r.a / 2;
+    });
+    cavityBands.push({ z0: prevTop, z1: 1525 });
+    const cldGroup = new THREE.Group(); root.add(cldGroup);
+    const feltGroup = new THREE.Group(); root.add(feltGroup);
+    cavityBands.filter(b => b.z1 - b.z0 > 20).forEach(b => {
+      const d = (b.z1 - b.z0) / 10, cz = ((b.z0 + b.z1) / 2 - 762.5) / 10;
+      const cld = addMesh(new THREE.Mesh(new THREE.BoxGeometry(152.5, 0.2, d), matCLD), {
+        name: "CLD-демпфер", info: "2.0–2.5 мм · между пятаками"
+      });
+      cld.position.set(0, 5.85, cz); cldGroup.add(cld);
+      const felt = addMesh(new THREE.Mesh(new THREE.BoxGeometry(152.5, 0.9, d), matFelt), {
+        name: "Войлок", info: "10 мм · между пятаками, не сжат"
+      });
+      felt.position.set(0, 1.45, cz); feltGroup.add(felt);
+    });
+
+    // Top sheet + carpet
+    const topGroup = new THREE.Group(); root.add(topGroup);
+    const top = addMesh(new THREE.Mesh(new THREE.BoxGeometry(152.5, 2.1, 152.5), matWood.clone()), {
+      name: "Верхний лист", info: "Берёза 21 мм · 1525×1525"
+    });
+    top.position.y = 7.05; topGroup.add(top);
+    const carpet = addMesh(new THREE.Mesh(new THREE.BoxGeometry(158.5, 0.3, 158.5), matCarpet.clone()), {
+      name: "Ковролин", info: "Барабанный ковёр · свес ≤30 мм"
+    });
+    carpet.position.y = 8.25; topGroup.add(carpet);
+
+    // Studs / sleeves / washers
+    const SX = [272.5, 517.5, 762.5, 1007.5, 1252.5];
+    const SY = [354.2, 762.5, 1170.8];
+    const hardGroup = new THREE.Group(); root.add(hardGroup);
+    SX.forEach(x => SY.forEach(y => {
+      const cx = (x - 762.5) / 10, cz = (y - 762.5) / 10;
+      const stud = addMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 12, 16), matMetal.clone()), {
+        name: "Шпилька M10×120", info: `(${x}; ${y}) · 15 шт · временная`
+      });
+      stud.position.set(cx, 4.66, cz); hardGroup.add(stud);
+      const sleeve = addMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 4.92, 18), matSleeve.clone()), {
+        name: "Втулка-ограничитель", info: "h по замеру (номинал 49.2 мм) · задаёт прижим"
+      });
+      sleeve.position.set(cx, 3.45, cz); hardGroup.add(sleeve);
+      const w1 = addMesh(new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.3, 20), matMetal.clone()), {
+        name: "Шайба/гайка M10", info: "низ"
+      });
+      w1.position.set(cx, -1.2, cz); hardGroup.add(w1);
+      const w2 = w1.clone();
+      w2.userData = Object.assign({}, w1.userData); w2.position.y = 10.5; hardGroup.add(w2);
+    }));
+
+    // Cauls
+    const caulGroup = new THREE.Group(); caulGroup.visible = false; root.add(caulGroup);
+    [354.2, 762.5, 1170.8].forEach(y => {
+      const m = addMesh(new THREE.Mesh(new THREE.BoxGeometry(152.5, 4, 0.5), matCaul.clone()), {
+        name: "Каул 40×5 на ребро", info: "под 3 рядами шпилек"
+      });
+      m.position.set(0, -2, (y - 762.5) / 10);
+      caulGroup.add(m);
+    });
+
+    // Corner guide-supports (temporary assembly aids)
+    const matGuide = new THREE.MeshStandardMaterial({ color: 0x8fa4c8, metalness: 0.4, roughness: 0.4 });
+    const guideGroup = new THREE.Group(); root.add(guideGroup);
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz]) => {
+      const px = sx * (76.25 - 6.5), pz = sz * (76.25 - 6.5);
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(13, 10, 13), matGuide); ped.position.set(px, -6, pz); guideGroup.add(ped);
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(13, 1, 13), matGuide); plate.position.set(px, -0.5, pz); guideGroup.add(plate);
+      const wx = new THREE.Mesh(new THREE.BoxGeometry(13, 9, 0.8), matGuide); wx.position.set(px, 4.5, sz * 76.65); guideGroup.add(wx);
+      const wz = new THREE.Mesh(new THREE.BoxGeometry(0.8, 9, 13), matGuide); wz.position.set(sx * 76.65, 4.5, pz); guideGroup.add(wz);
+    });
+
+    // Layout grids (pads + studs)
+    const XS = [150,395,640,885,1130,1375];
+    const YS = [150,558.3,966.7,1375];
+    const GH = 152.5;
+
+    const matPad = new THREE.MeshBasicMaterial({ color: 0x5ab0ff });
+    const matPadLine = new THREE.LineBasicMaterial({ color: 0x2f8bff, transparent: true, opacity: 1 });
+    const matStud = new THREE.MeshBasicMaterial({ color: 0xffdc4d });
+    const matStudLine = new THREE.LineDashedMaterial({ color: 0xffc400, dashSize: 3, gapSize: 2, transparent: true, opacity: 1 });
+    const matStudCross = new THREE.LineBasicMaterial({ color: 0xffc400, transparent: true, opacity: 1 });
+
+    function segs(points, mat, dashed){
+      const g = new THREE.BufferGeometry();
+      const arr = [];
+      points.forEach(p => arr.push(p[0],p[1],p[2],p[3],p[4],p[5]));
+      g.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
+      const l = new THREE.LineSegments(g, mat);
+      if(dashed) l.computeLineDistances();
+      return l;
+    }
+    function boxLine(x1, z1, x2, z2, y, w, mat){
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, len), mat);
+      m.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
+      m.rotation.y = Math.atan2(dx, dz);
+      return m;
+    }
+    function makeLabel(text, color){
+      const font = 64, pad = 18;
+      const c = document.createElement("canvas");
+      const ctx = c.getContext("2d");
+      ctx.font = `700 ${font}px system-ui,-apple-system,Segoe UI,Roboto,Arial`;
+      const w = Math.ceil(ctx.measureText(text).width);
+      c.width = w + pad * 2; c.height = font + pad * 2;
+      const g = c.getContext("2d");
+      g.font = `700 ${font}px system-ui,-apple-system,Segoe UI,Roboto,Arial`;
+      g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillStyle = color; g.fillText(text, c.width / 2, c.height / 2 + 3);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+      const h = 5.2;
+      sp.scale.set(h * c.width / c.height, h, 1);
+      return sp;
+    }
+
+    // Pad grid
+    const padGridGroup = new THREE.Group(); root.add(padGridGroup);
+    XS.forEach(x => { const cx = (x - 762.5) / 10; padGridGroup.add(boxLine(cx, -GH/2, cx, GH/2, 1.06, 0.7, matPad)); });
+    YS.forEach(y => { const cz = (y - 762.5) / 10; padGridGroup.add(boxLine(-GH/2, cz, GH/2, cz, 1.06, 0.7, matPad)); });
+    const outLines = [];
+    PADS.forEach(p => {
+      const cx = (p.x - 762.5) / 10, cz = (p.y - 762.5) / 10, h = p.a / 20;
+      outLines.push([cx-h,1.07,cz-h, cx+h,1.07,cz-h]);
+      outLines.push([cx+h,1.07,cz-h, cx+h,1.07,cz+h]);
+      outLines.push([cx+h,1.07,cz+h, cx-h,1.07,cz+h]);
+      outLines.push([cx-h,1.07,cz+h, cx-h,1.07,cz-h]);
+    });
+    padGridGroup.add(segs(outLines, matPadLine, false));
+    // Pad scale: front (z) and left (x)
+    const SZ_FRONT = -GH/2 - 12;
+    padGridGroup.add(boxLine(-GH/2, SZ_FRONT, GH/2, SZ_FRONT, 1.06, 0.55, matPad));
+    XS.forEach(x => {
+      const cx = (x - 762.5) / 10;
+      padGridGroup.add(boxLine(cx, SZ_FRONT, cx, -GH/2 - 2, 1.06, 0.55, matPad));
+      const lab = makeLabel(String(x), "#d0ecff");
+      lab.position.set(cx, 3.2, SZ_FRONT - 7);
+      padGridGroup.add(lab);
+    });
+    padGridGroup.add(boxLine(SZ_FRONT, -GH/2, SZ_FRONT, GH/2, 1.06, 0.55, matPad));
+    YS.forEach(y => {
+      const cz = (y - 762.5) / 10;
+      padGridGroup.add(boxLine(SZ_FRONT, cz, -GH/2 - 2, cz, 1.06, 0.55, matPad));
+      const lab = makeLabel(String(y), "#d0ecff");
+      lab.position.set(SZ_FRONT - 7, 3.2, cz);
+      padGridGroup.add(lab);
+    });
+
+    // Stud grid
+    const studGridGroup = new THREE.Group(); root.add(studGridGroup);
+    const studLines = [];
+    SX.forEach(x => { const cx = (x - 762.5) / 10; studLines.push([cx,1.09,-GH/2, cx,1.09,GH/2]); });
+    SY.forEach(y => { const cz = (y - 762.5) / 10; studLines.push([-GH/2,1.09,cz, GH/2,1.09,cz]); });
+    studGridGroup.add(segs(studLines, matStudLine, true));
+    const crossLines = [];
+    SX.forEach(x => SY.forEach(y => {
+      const cx = (x - 762.5) / 10, cz = (y - 762.5) / 10, s = 2.4;
+      crossLines.push([cx-s,1.1,cz, cx+s,1.1,cz]);
+      crossLines.push([cx,1.1,cz-s, cx,1.1,cz+s]);
+    }));
+    studGridGroup.add(segs(crossLines, matStudCross, false));
+    // Stud scale: back (z) and right (x)
+    const SZ_BACK = GH/2 + 12;
+    studGridGroup.add(boxLine(-GH/2, SZ_BACK, GH/2, SZ_BACK, 1.06, 0.55, matStud));
+    SX.forEach(x => {
+      const cx = (x - 762.5) / 10;
+      studGridGroup.add(boxLine(cx, GH/2 + 2, cx, SZ_BACK, 1.06, 0.55, matStud));
+      const lab = makeLabel(String(x), "#fff0a8");
+      lab.position.set(cx, 3.2, SZ_BACK + 7);
+      studGridGroup.add(lab);
+    });
+    studGridGroup.add(boxLine(SZ_BACK, -GH/2, SZ_BACK, GH/2, 1.06, 0.55, matStud));
+    SY.forEach(y => {
+      const cz = (y - 762.5) / 10;
+      studGridGroup.add(boxLine(GH/2 + 2, cz, SZ_BACK, cz, 1.06, 0.55, matStud));
+      const lab = makeLabel(String(y), "#fff0a8");
+      lab.position.set(SZ_BACK + 7, 3.2, cz);
+      studGridGroup.add(lab);
+    });
+
+    // Top-plate hole layout (pre-drill with the stud holes)
+    const plateGridGroup = new THREE.Group(); root.add(plateGridGroup);
+    const PLATE_XS = [-54.25, -28.25, 0, 28.25, 54.25];
+    const PLATE_ZS = [2.75, 8.75];
+    const platePts = [
+      new THREE.Vector3(-76.25, 8.23, -2.25), new THREE.Vector3(76.25, 8.23, -2.25),
+      new THREE.Vector3(76.25, 8.23, 13.75), new THREE.Vector3(-76.25, 8.23, 13.75),
+      new THREE.Vector3(-76.25, 8.23, -2.25)
+    ];
+    const plateLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(platePts),
+      new THREE.LineDashedMaterial({ color: 0xffb020, dashSize: 4, gapSize: 2 })
+    );
+    plateLine.computeLineDistances();
+    plateGridGroup.add(plateLine);
+    const holeMat = new THREE.MeshStandardMaterial({ color: 0xffb020, emissive: 0x5a3600, emissiveIntensity: 0.6, roughness: 0.5 });
+    PLATE_XS.forEach(x => PLATE_ZS.forEach(z => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 8, 24), holeMat);
+      ring.rotation.x = Math.PI / 2; ring.position.set(x, 8.24, z);
+      plateGridGroup.add(ring);
+      const dot = new THREE.Mesh(new THREE.CircleGeometry(0.07, 8), holeMat);
+      dot.rotation.x = -Math.PI / 2; dot.position.set(x, 8.245, z);
+      plateGridGroup.add(dot);
+    }));
+    const matPlateScale = new THREE.MeshBasicMaterial({ color: 0x35e0e0 });
+    const PZ_BACK = GH/2 + 24, PX_RIGHT = GH/2 + 24;
+    plateGridGroup.add(boxLine(-GH/2, PZ_BACK, GH/2, PZ_BACK, 8.3, 0.7, matPlateScale));
+    [220, 480, 762.5, 1045, 1305].forEach((v, i) => {
+      const x = PLATE_XS[i];
+      plateGridGroup.add(boxLine(x, GH/2 + 2, x, PZ_BACK, 8.3, 0.7, matPlateScale));
+      const lab = makeLabel(String(v), "#7ff5f5");
+      lab.position.set(x, 9.0, PZ_BACK + 6);
+      plateGridGroup.add(lab);
+    });
+    plateGridGroup.add(boxLine(PX_RIGHT, -GH/2, PX_RIGHT, GH/2, 8.3, 0.7, matPlateScale));
+    [[2.75, 790], [8.75, 850]].forEach(([z, v]) => {
+      plateGridGroup.add(boxLine(GH/2 + 2, z, PX_RIGHT, z, 8.3, 0.7, matPlateScale));
+      const lab = makeLabel(String(v), "#7ff5f5");
+      lab.position.set(PX_RIGHT + 6, 9.0, z);
+      plateGridGroup.add(lab);
+    });
+    plateGridGroup.add(boxLine(-GH/2, 5.75, GH/2, 5.75, 8.31, 0.3, matPlateScale));
+
+    // Layers + explode
+    const layers = { carpet: true, top: true, pads: true, cld: true, felt: true, bottom: true, hard: true, cauls: false, guides: true, padgrid: true, studgrid: true, plategrid: true };
+    function applyLayers(){
+      carpet.visible = layers.carpet;
+      top.visible = layers.top;
+      padsGroup.visible = layers.pads;
+      cldGroup.visible = layers.cld;
+      feltGroup.visible = layers.felt;
+      bottom.visible = layers.bottom;
+      hardGroup.visible = layers.hard;
+      caulGroup.visible = layers.cauls;
+      guideGroup.visible = layers.guides;
+      padGridGroup.visible = layers.padgrid;
+      studGridGroup.visible = layers.studgrid;
+      plateGridGroup.visible = layers.plategrid;
+      root.position.y = layers.cauls ? 4 : 0;
+    }
+    applyLayers();
+
+    document.querySelectorAll(".toggle[data-layer]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.layer;
+        layers[k] = !layers[k];
+        btn.classList.toggle("on", layers[k]);
+        applyLayers();
+      });
+    });
+
+    const explodeEl = document.getElementById("explode");
+    explodeEl.addEventListener("input", () => { topGroup.position.y = +explodeEl.value; });
+
+    let auto = false;
+    document.getElementById("autorot").addEventListener("click", (e) => {
+      auto = !auto; controls.autoRotate = auto;
+      e.currentTarget.classList.toggle("on", auto);
+    });
+    document.getElementById("resetView").addEventListener("click", () => {
+      camera.position.set(160, 120, 170);
+      controls.target.set(0, 5, 0);
+      controls.update();
+      explodeEl.value = 0; topGroup.position.y = 0;
+    });
+
+    // Hover
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let hovered = null;
+    function setHover(mesh){
+      if (hovered === mesh) return;
+      if (hovered && hovered.material.emissive) hovered.material.emissive.setHex(hovered.userData.baseEmissive || 0);
+      hovered = mesh;
+      if (mesh && mesh.material.emissive) mesh.material.emissive.setHex(0x5a2d00);
+    }
+    function showTooltip(ev, mesh){
+      const r = viewer.getBoundingClientRect();
+      tooltip.style.left = (ev.clientX - r.left) + "px";
+      tooltip.style.top = (ev.clientY - r.top) + "px";
+      tooltip.replaceChildren();
+      const b = document.createElement("b"); b.textContent = mesh.userData.name;
+      const s = document.createElement("span"); s.textContent = mesh.userData.info || "";
+      tooltip.append(b, s);
+      tooltip.classList.add("show");
+    }
+    function hideTooltip(){ tooltip.classList.remove("show"); }
+
+    function onMove(ev){
+      const r = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
+      pointer.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(pickables, false).filter(h => h.object.visible);
+      const hit = hits[0];
+      setHover(hit ? hit.object : null);
+      if (hit) showTooltip(ev, hit.object); else hideTooltip();
+    }
+    renderer.domElement.addEventListener("pointermove", onMove);
+    renderer.domElement.addEventListener("pointerleave", () => { setHover(null); hideTooltip(); });
+
+    // Resize
+    function resize(){
+      const w = host.clientWidth || 1, h = host.clientHeight || 1;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    new ResizeObserver(resize).observe(host);
+    resize();
+
+    function tick(){
+      requestAnimationFrame(tick);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    tick();
+
+    function initSleeve(){
+      const host = document.getElementById("sleeveHost");
+      if(!host) return;
+      const scene = new THREE.Scene();
+      const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
+      cam.position.set(88, 62, 98);
+      const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      ren.outputColorSpace = THREE.SRGBColorSpace;
+      ren.toneMapping = THREE.ACESFilmicToneMapping;
+      host.appendChild(ren.domElement);
+      const ctl = new OrbitControls(cam, ren.domElement);
+      ctl.enableDamping = true; ctl.dampingFactor = 0.08;
+      ctl.minDistance = 50; ctl.maxDistance = 300;
+      ctl.target.set(0, 0, 0);
+      scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x141b28, 1.1));
+      const k = new THREE.DirectionalLight(0xffffff, 2.2); k.position.set(80, 160, 60); scene.add(k);
+      const f = new THREE.DirectionalLight(0xffd9a0, 1.0); f.position.set(-100, 60, -60); scene.add(f);
+      const grid = new THREE.GridHelper(140, 14, 0x2b3c5e, 0x1b2740);
+      grid.position.y = -28; scene.add(grid);
+
+      const mat = new THREE.MeshStandardMaterial({ color: 0x9fb3d6, metalness: 0.45, roughness: 0.35, side: THREE.DoubleSide });
+      const group = new THREE.Group(); scene.add(group);
+      let cut = true, flanged = false, chamfer = false, mesh = null, H = 49.2;
+
+      function profile(flanged, chamfer){
+        const y0 = -H / 2, y1 = H / 2;
+        if(flanged){
+          const pts = chamfer
+            ? [[5.5,y0],[15,y0],[16,y0+1],[16,y0+2],[11,y0+2],[11,y1-2],[16,y1-2],[16,y1-1],[15,y1],[5.5,y1],[5.5,y0]]
+            : [[5.5,y0],[16,y0],[16,y0+2],[11,y0+2],[11,y1-2],[16,y1-2],[16,y1],[5.5,y1],[5.5,y0]];
+          return pts.map(p => new THREE.Vector2(p[0], p[1]));
+        }
+        const pts = chamfer
+          ? [[5.5,y0],[10,y0],[11,y0+1],[11,y1-1],[10,y1],[5.5,y1],[5.5,y0]]
+          : [[5.5,y0],[11,y0],[11,y1],[5.5,y1],[5.5,y0]];
+        return pts.map(p => new THREE.Vector2(p[0], p[1]));
+      }
+      function build(){
+        if(mesh){ group.remove(mesh); mesh.geometry.dispose(); }
+        const geo = new THREE.LatheGeometry(profile(flanged, chamfer), 96, cut ? -Math.PI/2 : 0, cut ? Math.PI : Math.PI*2);
+        mesh = new THREE.Mesh(geo, mat);
+        group.add(mesh);
+      }
+      build();
+
+      const hInput = document.getElementById("sleeveH");
+      if(hInput){
+        hInput.value = H.toFixed(2);
+        hInput.addEventListener("input", () => {
+          const v = parseFloat(hInput.value);
+          if(Number.isFinite(v) && v >= 45 && v <= 55){ H = v; build(); }
+        });
+      }
+
+      document.getElementById("sleeveCut").addEventListener("click", (e) => {
+        cut = !cut; e.currentTarget.classList.toggle("on", cut); build();
+      });
+      document.getElementById("sleeveFlange").addEventListener("click", (e) => {
+        flanged = !flanged; e.currentTarget.classList.toggle("on", flanged); build();
+      });
+      document.getElementById("sleeveChamfer").addEventListener("click", (e) => {
+        chamfer = !chamfer; e.currentTarget.classList.toggle("on", chamfer); build();
+      });
+      document.getElementById("sleeveSTL").addEventListener("click", async () => {
+        try {
+          const { STLExporter } = await import("three/addons/exporters/STLExporter.js");
+          const geo = new THREE.LatheGeometry(profile(flanged, chamfer), 128, 0, Math.PI * 2);
+          geo.rotateX(-Math.PI / 2);
+          geo.computeVertexNormals();
+          const m = new THREE.Mesh(geo, mat);
+          const data = new STLExporter().parse(m, { binary: true });
+          const blob = new Blob([data], { type: "model/stl" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `sleeve-od22-id11-h${H.toFixed(2)}${flanged ? "-flange" : ""}${chamfer ? "-chamfer" : ""}.stl`;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+        } catch (err) {
+          console.error(err);
+          alert("STL-экспорт не загрузился (нужен интернет для модуля STLExporter).");
+        }
+      });
+
+      function resize(){
+        const w = host.clientWidth || 1, h = host.clientHeight || 1;
+        ren.setSize(w, h, false);
+        cam.aspect = w / h;
+        cam.updateProjectionMatrix();
+      }
+      new ResizeObserver(resize).observe(host);
+      resize();
+
+      (function loop(){
+        requestAnimationFrame(loop);
+        ctl.update();
+        ren.render(scene, cam);
+      })();
+    }
+    try { initSleeve(); } catch (e) { console.error(e); }
+
+    function initCorner(){
+      const host = document.getElementById("cornerHost");
+      if(!host) return;
+      const scene = new THREE.Scene();
+      const cam = new THREE.PerspectiveCamera(38, 1, 1, 3000);
+      cam.position.set(300, 260, 300);
+      const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      ren.outputColorSpace = THREE.SRGBColorSpace;
+      ren.toneMapping = THREE.ACESFilmicToneMapping;
+      host.appendChild(ren.domElement);
+      const ctl = new OrbitControls(cam, ren.domElement);
+      ctl.enableDamping = true; ctl.dampingFactor = 0.08;
+      ctl.minDistance = 120; ctl.maxDistance = 900;
+      ctl.target.set(8, 100, 8);
+      scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x141b28, 1.1));
+      const k = new THREE.DirectionalLight(0xffffff, 2.2); k.position.set(200, 320, 160); scene.add(k);
+      const f = new THREE.DirectionalLight(0xffd9a0, 1.0); f.position.set(-160, 120, -120); scene.add(f);
+      const grid = new THREE.GridHelper(400, 40, 0x2b3c5e, 0x1b2740); grid.position.y = -2; scene.add(grid);
+
+      const mat = new THREE.MeshStandardMaterial({ color: 0x9fb3d6, metalness: 0.45, roughness: 0.35 });
+      const bracket = new THREE.Group(); scene.add(bracket);
+
+      // hollow pedestal 130x130x100 (open bottom) + cross + top plate
+      const shape = new THREE.Shape();
+      shape.moveTo(-65, -65); shape.lineTo(65, -65); shape.lineTo(65, 65); shape.lineTo(-65, 65); shape.closePath();
+      const hole = new THREE.Path();
+      hole.moveTo(-57, -57); hole.lineTo(-57, 57); hole.lineTo(57, 57); hole.lineTo(57, -57); hole.closePath();
+      shape.holes.push(hole);
+      const ringGeo = new THREE.ExtrudeGeometry(shape, { depth: 100, bevelEnabled: false, steps: 1 });
+      ringGeo.rotateX(-Math.PI / 2);
+      bracket.add(new THREE.Mesh(ringGeo, mat));
+      const crossX = new THREE.Mesh(new THREE.BoxGeometry(114, 100, 8), mat); crossX.position.set(0, 50, 0); bracket.add(crossX);
+      const crossZ = new THREE.Mesh(new THREE.BoxGeometry(8, 100, 114), mat); crossZ.position.set(0, 50, 0); bracket.add(crossZ);
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(130, 10, 130), mat); plate.position.set(0, 105, 0); bracket.add(plate);
+      const wallX = new THREE.Mesh(new THREE.BoxGeometry(130, 90, 8), mat); wallX.position.set(0, 155, -61); bracket.add(wallX);
+      const wallZ = new THREE.Mesh(new THREE.BoxGeometry(8, 90, 122), mat); wallZ.position.set(-61, 155, 4); bracket.add(wallZ);
+
+      const ghostMat = new THREE.MeshStandardMaterial({ color: 0x4d86ff, transparent: true, opacity: 0.15, roughness: 0.7, metalness: 0.1, side: THREE.DoubleSide });
+      const padGhostMat = new THREE.MeshStandardMaterial({ color: 0xffb020, transparent: true, opacity: 0.10, roughness: 0.8, side: THREE.DoubleSide });
+      const ghosts = new THREE.Group(); scene.add(ghosts);
+      const bottomGhost = new THREE.Mesh(new THREE.BoxGeometry(130, 10, 130), ghostMat); bottomGhost.position.set(8, 115, 8); ghosts.add(bottomGhost);
+      const padsGhost = new THREE.Mesh(new THREE.BoxGeometry(130, 50, 130), padGhostMat); padsGhost.position.set(8, 145, 8); ghosts.add(padsGhost);
+      const topGhost = new THREE.Mesh(new THREE.BoxGeometry(130, 21, 130), ghostMat); topGhost.position.set(8, 180.5, 8); ghosts.add(topGhost);
+
+      document.getElementById("cornerGhost").addEventListener("click", (e) => {
+        ghosts.visible = !ghosts.visible;
+        e.currentTarget.classList.toggle("on", ghosts.visible);
+      });
+      document.getElementById("cornerSTL").addEventListener("click", async () => {
+        try {
+          const { STLExporter } = await import("three/addons/exporters/STLExporter.js");
+          const exp = bracket.clone(true);
+          exp.rotation.x = Math.PI / 2;
+          exp.updateMatrixWorld(true);
+          const data = new STLExporter().parse(exp, { binary: true });
+          const blob = new Blob([data], { type: "model/stl" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "corner-guide-130x130x200.stl";
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+        } catch (err) { console.error(err); alert("STL-экспорт не загрузился."); }
+      });
+
+      function resize(){
+        const w = host.clientWidth || 1, h = host.clientHeight || 1;
+        ren.setSize(w, h, false);
+        cam.aspect = w / h;
+        cam.updateProjectionMatrix();
+      }
+      new ResizeObserver(resize).observe(host);
+      resize();
+      (function loop(){
+        requestAnimationFrame(loop);
+        ctl.update();
+        ren.render(scene, cam);
+      })();
+    }
+    try { initCorner(); } catch (e) { console.error(e); }
+
+    function initSplit(){
+      const host = document.getElementById("splitHost");
+      if(!host) return;
+      const scene = new THREE.Scene();
+      const cam = new THREE.PerspectiveCamera(38, 1, 1, 3000);
+      cam.position.set(190, 150, 200);
+      const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      ren.outputColorSpace = THREE.SRGBColorSpace;
+      ren.toneMapping = THREE.ACESFilmicToneMapping;
+      host.appendChild(ren.domElement);
+      const ctl = new OrbitControls(cam, ren.domElement);
+      ctl.enableDamping = true; ctl.dampingFactor = 0.08;
+      ctl.minDistance = 140; ctl.maxDistance = 700;
+      ctl.target.set(0, 4.5, 0);
+      scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x141b28, 1.1));
+      const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(160, 260, 180); scene.add(key);
+      const fill = new THREE.DirectionalLight(0xffd9a0, 0.9); fill.position.set(-140, 120, -120); scene.add(fill);
+      const grid = new THREE.GridHelper(360, 36, 0x2b3c5e, 0x1b2740); grid.position.y = -1.2; scene.add(grid);
+
+      const root = new THREE.Group(); scene.add(root);
+      const matBottom = new THREE.MeshStandardMaterial({ color: 0x8a6a45, roughness: 0.8 });
+      const matTop = new THREE.MeshStandardMaterial({ color: 0xc99a62, roughness: 0.7 });
+      const matFoam = new THREE.MeshStandardMaterial({ color: 0xffb020, roughness: 0.9 });
+      const matFoam2 = new THREE.MeshStandardMaterial({ color: 0xffc44d, roughness: 0.9 });
+      const matPlate = new THREE.MeshStandardMaterial({ color: 0x9fb3d6, metalness: 0.7, roughness: 0.3 });
+      const matBolt = new THREE.MeshStandardMaterial({ color: 0x4d86ff, metalness: 0.6, roughness: 0.3 });
+      const matInsert = new THREE.MeshStandardMaterial({ color: 0x2a3346, metalness: 0.4, roughness: 0.5 });
+      const matDowel = new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.5, roughness: 0.3 });
+      const matSpline = new THREE.MeshStandardMaterial({ color: 0xb0895a, roughness: 0.7 });
+      const matCarpet = new THREE.MeshStandardMaterial({ color: 0x3f4a5e, roughness: 1 });
+      const matVelcro = new THREE.MeshStandardMaterial({ color: 0xe9effb, roughness: 0.9 });
+      const matCLD = new THREE.MeshStandardMaterial({ color: 0x30384a, roughness: 0.55, metalness: 0.35 });
+      const matFelt = new THREE.MeshStandardMaterial({ color: 0xb9b2a5, roughness: 1, metalness: 0 });
+
+      const XS = [-61.25, -36.75, -12.25, 12.25, 36.75, 61.25];
+      const blocks = [
+        { name: "rear", z0: 5.75, z1: 76.25, rows: [20.42, 61.25], a: 13 },
+        { name: "front", z0: -76.25, z1: 5.75, rows: [-61.25, -20.42], a: 8 }
+      ];
+      const groups = {};
+      const carpetMeshes = [];
+      const velcroMeshes = [];
+      const cldMeshes = [];
+      const feltMeshes = [];
+      blocks.forEach(b => {
+        const g = new THREE.Group(); root.add(g); groups[b.name] = g;
+        const depth = b.z1 - b.z0;
+        const cz = (b.z0 + b.z1) / 2;
+        const bottom = new THREE.Mesh(new THREE.BoxGeometry(152.5, 1, depth), matBottom);
+        bottom.position.set(0, 0.5, cz); g.add(bottom);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(152.5, 2.1, depth), matTop);
+        top.position.set(0, 7.05, cz); g.add(top);
+        b.rows.forEach(z => XS.forEach(x => {
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(b.a, 5, b.a), b.name === "rear" ? matFoam : matFoam2);
+          pad.position.set(x, 3.5, z); g.add(pad);
+        }));
+        const edges = [b.z0];
+        b.rows.forEach(z => { edges.push(z - b.a / 2, z + b.a / 2); });
+        edges.push(b.z1);
+        for (let ei = 0; ei < edges.length - 1; ei += 2) {
+          const z0 = edges[ei], z1 = edges[ei + 1];
+          if (z1 - z0 < 2) continue;
+          const d = z1 - z0, zc = (z0 + z1) / 2;
+          const cld = new THREE.Mesh(new THREE.BoxGeometry(152.5, 0.2, d), matCLD);
+          cld.position.set(0, 5.85, zc); g.add(cld); cldMeshes.push(cld);
+          const felt = new THREE.Mesh(new THREE.BoxGeometry(152.5, 0.95, d), matFelt);
+          felt.position.set(0, 1.48, zc); g.add(felt); feltMeshes.push(felt);
+        }
+        [b.z0 + 3, cz, b.z1 - 3].forEach(z => {
+          const s = new THREE.Mesh(new THREE.BoxGeometry(146.5, 0.2, 5), matVelcro);
+          s.position.set(0, 8.85, z); g.add(s); velcroMeshes.push(s);
+        });
+        [-73, 0, 73].forEach(x => {
+          const s = new THREE.Mesh(new THREE.BoxGeometry(5, 0.2, depth - 8), matVelcro);
+          s.position.set(x, 8.85, cz); g.add(s); velcroMeshes.push(s);
+        });
+        const carpet = new THREE.Mesh(new THREE.BoxGeometry(152.5, 0.3, depth), matCarpet);
+        carpet.position.set(0, 9.1, cz); g.add(carpet); carpetMeshes.push(carpet);
+      });
+
+      // top plate 160 mm; bolts and inserts; no bottom plate
+      const plateGroup = new THREE.Group(); root.add(plateGroup);
+      const boltGroup = new THREE.Group(); root.add(boltGroup);
+      const topPlate = new THREE.Mesh(new THREE.BoxGeometry(152.5, 0.6, 16), matPlate);
+      topPlate.position.set(0, 8.4, 5.75); plateGroup.add(topPlate);
+
+      const topXs = [-54.25, -28.25, 0, 28.25, 54.25];
+      [[10.35, "rear"], [1.15, "front"]].forEach(([z, name]) => {
+        topXs.forEach(x => {
+          const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.5, 16), matInsert);
+          ins.position.set(x, 7.85, z); groups[name].add(ins);
+          const shank = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.3, 12), matBolt);
+          shank.position.set(x, 8.0, z); boltGroup.add(shank);
+          const head = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.25, 16), matBolt);
+          head.position.set(x, 8.78, z); boltGroup.add(head);
+        });
+      });
+
+      // three steel dowels (shear/alignment pins), not bolts
+      [-36.75, 12.25, 36.75].forEach(x => {
+        const d = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 4, 12), matDowel);
+        d.rotation.x = Math.PI / 2; d.position.set(x, 7.0, 5.75); boltGroup.add(d);
+      });
+
+      // bottom hard butt + plywood spline; no bottom plate
+      const spline = new THREE.Mesh(new THREE.BoxGeometry(152.5, 0.6, 3), matSpline);
+      spline.position.set(0, 0.5, 5.75); root.add(spline);
+
+      let exploded = true, explodeT = 1;
+      document.getElementById("splitDamp").addEventListener("click", e => {
+        const v = !cldMeshes[0].visible;
+        cldMeshes.forEach(m => m.visible = v);
+        e.currentTarget.classList.toggle("on", v);
+      });
+      document.getElementById("splitFelt").addEventListener("click", e => {
+        const v = !feltMeshes[0].visible;
+        feltMeshes.forEach(m => m.visible = v);
+        e.currentTarget.classList.toggle("on", v);
+      });
+      document.getElementById("splitExplode").addEventListener("click", e => {
+        exploded = !exploded; e.currentTarget.classList.toggle("on", exploded);
+      });
+      document.getElementById("splitPlates").addEventListener("click", e => {
+        plateGroup.visible = !plateGroup.visible; e.currentTarget.classList.toggle("on", plateGroup.visible);
+      });
+      document.getElementById("splitCarpet").addEventListener("click", e => {
+        const v = !carpetMeshes[0].visible;
+        carpetMeshes.forEach(m => m.visible = v);
+        velcroMeshes.forEach(m => m.visible = v);
+        e.currentTarget.classList.toggle("on", v);
+      });
+      document.getElementById("splitGrid").addEventListener("click", e => {
+        grid.visible = !grid.visible; e.currentTarget.classList.toggle("on", grid.visible);
+      });
+
+      function resize(){
+        const w = host.clientWidth || 1, h = host.clientHeight || 1;
+        ren.setSize(w, h, false);
+        cam.aspect = w / h;
+        cam.updateProjectionMatrix();
+      }
+      new ResizeObserver(resize).observe(host);
+      resize();
+      (function loop(){
+        requestAnimationFrame(loop);
+        const target = exploded ? 1 : 0;
+        explodeT += (target - explodeT) * 0.08;
+        groups.rear.position.z = 12 * explodeT;
+        groups.front.position.z = -12 * explodeT;
+        ctl.update();
+        ren.render(scene, cam);
+      })();
+    }
+    try { initSplit(); } catch (e) { console.error(e); }
+
+
+    function initCut(){
+      const host = document.getElementById("cutHost");
+      if(!host) return;
+      const scene = new THREE.Scene();
+      const cam = new THREE.PerspectiveCamera(38, 1, 1, 3000);
+      cam.position.set(72, 102, 126);
+      const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      ren.outputColorSpace = THREE.SRGBColorSpace;
+      ren.toneMapping = THREE.ACESFilmicToneMapping;
+      host.appendChild(ren.domElement);
+      const ctl = new OrbitControls(cam, ren.domElement);
+      ctl.enableDamping = true; ctl.dampingFactor = 0.08;
+      ctl.minDistance = 90; ctl.maxDistance = 420;
+      ctl.target.set(0, 2, 0);
+      scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x141b28, 1.2));
+      const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(90, 180, 90); scene.add(key);
+      const fill = new THREE.DirectionalLight(0xffd9a0, 0.9); fill.position.set(-120, 80, -100); scene.add(fill);
+
+      const root = new THREE.Group(); scene.add(root);
+      const matSheet = new THREE.MeshStandardMaterial({ color: 0x6d7f99, roughness: 0.85, metalness: 0.05 });
+      const mat80 = new THREE.MeshStandardMaterial({ color: 0x5ab0ff, roughness: 0.75, metalness: 0.05 });
+      const mat130 = new THREE.MeshStandardMaterial({ color: 0xffb020, roughness: 0.75, metalness: 0.05 });
+      const matDim = new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.95 });
+
+      // Sheet 400 x 1500 x 25 mm, 1 unit = 10 mm
+      const sheet = new THREE.Mesh(new THREE.BoxGeometry(40, 2.5, 150), matSheet);
+      sheet.position.set(0, 1.25, 0); root.add(sheet);
+
+      // 10-mm grid; major every 50 mm
+      const gridGroup = new THREE.Group(); root.add(gridGroup);
+      const minor = [], major = [];
+      for(let x = -20; x <= 20; x += 1){
+        (x % 5 === 0 ? major : minor).push(x, 2.56, -75, x, 2.56, 75);
+      }
+      for(let z = -75; z <= 75; z += 1){
+        (z % 5 === 0 ? major : minor).push(-20, 2.56, z, 20, 2.56, z);
+      }
+      function segs(arr, color, opacity){
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
+        return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+      }
+      gridGroup.add(segs(minor, 0x2f4a6e, 0.38));
+      gridGroup.add(segs(major, 0x5ab0ff, 0.55));
+
+      // Pieces: 24 x 80 and 24 x 130
+      const piecesGroup = new THREE.Group(); root.add(piecesGroup);
+      const pieces = [];
+      function addPiece(x, z, size, mat){
+        const m = new THREE.Mesh(new THREE.BoxGeometry(size - 0.4, 2.5, size - 0.4), mat);
+        m.position.set(x, 3.75, z); m.userData.y0 = 3.75;
+        pieces.push(m); piecesGroup.add(m);
+      }
+      for(let j = 0; j < 5; j++){
+        for(let i = 0; i < 5; i++){
+          if(j === 4 && i === 4) continue;
+          addPiece(-16 + i * 8, -71 + j * 8, 8, mat80);
+        }
+      }
+      for(let j = 0; j < 8; j++){
+        for(let i = 0; i < 3; i++){
+          addPiece(-13.5 + i * 13, -28.5 + j * 13, 13, mat130);
+        }
+      }
+
+      function makeLabel(text, color){
+        const font = 64, pad = 18;
+        const c = document.createElement("canvas");
+        const ctx = c.getContext("2d");
+        ctx.font = "600 " + font + "px system-ui, sans-serif";
+        const w = Math.ceil(ctx.measureText(text).width) + pad * 2;
+        c.width = w; c.height = font + pad * 2;
+        const g = c.getContext("2d");
+        g.font = "600 " + font + "px system-ui, sans-serif";
+        g.fillStyle = color; g.textBaseline = "middle";
+        g.fillText(text, pad, c.height / 2);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+        spr.scale.set((w / (font + pad * 2)) * 4.2, 4.2, 1);
+        return spr;
+      }
+
+      const dimGroup = new THREE.Group(); root.add(dimGroup);
+      function dim(x1, z1, x2, z2, text){
+        const g = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(x1, 3.0, z1), new THREE.Vector3(x2, 3.0, z2)
+        ]);
+        dimGroup.add(new THREE.Line(g, matDim));
+        const l = makeLabel(text, "#ffd166");
+        l.position.set((x1 + x2) / 2, 5.4, (z1 + z2) / 2);
+        dimGroup.add(l);
+      }
+      dim(-20, -78, 20, -78, "400");
+      dim(23, -75, 23, 75, "1500");
+      dim(23, -75, 23, -35, "400");
+      dim(23, -35, 23, 69, "1040");
+      dim(23, 69, 23, 75, "60");
+      dim(-20, 72, 19, 72, "390");
+      const l80 = makeLabel("80×80 · 24", "#d0ecff"); l80.position.set(-16, 7.2, -54); dimGroup.add(l80);
+      const l130 = makeLabel("130×130 · 24", "#ffe2a8"); l130.position.set(-13.5, 7.2, -8); dimGroup.add(l130);
+
+      let exploded = true;
+      document.getElementById("cutExplode").addEventListener("click", e => {
+        exploded = !exploded; e.currentTarget.classList.toggle("on", exploded);
+      });
+      document.getElementById("cutGrid").addEventListener("click", e => {
+        gridGroup.visible = !gridGroup.visible; e.currentTarget.classList.toggle("on", gridGroup.visible);
+      });
+      document.getElementById("cutDims").addEventListener("click", e => {
+        dimGroup.visible = !dimGroup.visible; e.currentTarget.classList.toggle("on", dimGroup.visible);
+      });
+
+      function resize(){
+        const w = host.clientWidth || 1, h = host.clientHeight || 1;
+        ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+      }
+      new ResizeObserver(resize).observe(host);
+      resize();
+      (function loop(){
+        requestAnimationFrame(loop);
+        const ty = exploded ? 5.8 : 3.75;
+        pieces.forEach(m => { m.position.y += (ty - m.position.y) * 0.12; });
+        ctl.update();
+        ren.render(scene, cam);
+      })();
+    }
+    try { initCut(); } catch (e) { console.error(e); }
+
+    function initPlate(){
+      const host = document.getElementById("plateHost");
+      if(!host) return;
+      const scene = new THREE.Scene();
+      const cam = new THREE.PerspectiveCamera(38, 1, 1, 3000);
+      cam.position.set(140, 110, 160);
+      const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      ren.outputColorSpace = THREE.SRGBColorSpace;
+      ren.toneMapping = THREE.ACESFilmicToneMapping;
+      host.appendChild(ren.domElement);
+      const ctl = new OrbitControls(cam, ren.domElement);
+      ctl.enableDamping = true; ctl.dampingFactor = 0.08;
+      ctl.minDistance = 80; ctl.maxDistance = 500;
+      ctl.target.set(0, 0.2, 0);
+      scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x141b28, 1.1));
+      const key = new THREE.DirectionalLight(0xffffff, 2.1); key.position.set(120, 220, 160); scene.add(key);
+      const fill = new THREE.DirectionalLight(0xffd9a0, 0.8); fill.position.set(-120, 80, -100); scene.add(fill);
+      const grid = new THREE.GridHelper(240, 24, 0x2b3c5e, 0x1b2740); grid.position.y = -2.3; scene.add(grid);
+
+      const matPlate = new THREE.MeshStandardMaterial({ color: 0x9fb3d6, metalness: 0.75, roughness: 0.28, side: THREE.DoubleSide });
+      const matCS = new THREE.MeshStandardMaterial({ color: 0x2a3346, metalness: 0.4, roughness: 0.5, side: THREE.DoubleSide });
+      const matGhost = new THREE.MeshStandardMaterial({ color: 0x4d86ff, transparent: true, opacity: 0.12, roughness: 0.9, side: THREE.DoubleSide });
+
+      const W = 152.5, D = 16, xs = [-54.25, -28.25, 0, 28.25, 54.25], zs = [-3, 3];
+      const shape = new THREE.Shape();
+      shape.moveTo(-W / 2, -D / 2); shape.lineTo(W / 2, -D / 2); shape.lineTo(W / 2, D / 2); shape.lineTo(-W / 2, D / 2); shape.closePath();
+      xs.forEach(x => zs.forEach(z => {
+        const h = new THREE.Path(); h.absarc(x, z, 0.33, 0, Math.PI * 2, true); shape.holes.push(h);
+      }));
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.6, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.15, bevelSegments: 1, steps: 1 });
+      geo.rotateX(-Math.PI / 2);
+      const plate = new THREE.Mesh(geo, matPlate); scene.add(plate);
+
+      const csGroup = new THREE.Group(); scene.add(csGroup);
+      xs.forEach(x => zs.forEach(z => {
+        const cs = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.33, 0.3, 18, 1, true), matCS);
+        cs.position.set(x, 0.45, z); csGroup.add(cs);
+      }));
+
+      const ghost = new THREE.Mesh(new THREE.BoxGeometry(152.5, 2.1, 16), matGhost);
+      ghost.position.set(0, -1.05, 0); ghost.visible = false; scene.add(ghost);
+
+      document.getElementById("plateHoles").addEventListener("click", e => {
+        csGroup.visible = !csGroup.visible; e.currentTarget.classList.toggle("on", csGroup.visible);
+      });
+      document.getElementById("plateGhost").addEventListener("click", e => {
+        ghost.visible = !ghost.visible; e.currentTarget.classList.toggle("on", ghost.visible);
+      });
+      document.getElementById("plateSTL").addEventListener("click", async () => {
+        try {
+          const { STLExporter } = await import("three/addons/exporters/STLExporter.js");
+          const exp = plate.clone(true);
+          exp.rotation.x = Math.PI / 2;
+          exp.updateMatrixWorld(true);
+          const data = new STLExporter().parse(exp, { binary: true });
+          const blob = new Blob([data], { type: "model/stl" });
+          const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+          a.download = "top-plate-1525x160x6.stl";
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+        } catch (err) { console.error(err); alert("STL-экспорт не загрузился."); }
+      });
+
+      function resize(){
+        const w = host.clientWidth || 1, h = host.clientHeight || 1;
+        ren.setSize(w, h, false);
+        cam.aspect = w / h;
+        cam.updateProjectionMatrix();
+      }
+      new ResizeObserver(resize).observe(host);
+      resize();
+      (function loop(){
+        requestAnimationFrame(loop);
+        ctl.update();
+        ren.render(scene, cam);
+      })();
+    }
+    try { initPlate(); } catch (e) { console.error(e); }
+
+    loading.style.display = "none";
+  } catch (e) {
+    loading.textContent = "3D не загрузилось (нужен интернет для Three.js). Плоская схема ниже работает.";
+    console.error(e);
+  }
+})();
+</script>
+</body>
+</html>

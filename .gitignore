@@ -1,0 +1,9 @@
+__pycache__/
+.ruff_cache/
+.pi/
+
+# Python-расчёты (calc.js — код приложения, его не игнорируем)
+calc*.py
+
+plan*.md
+council*.md
