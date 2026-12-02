@@ -575,7 +575,11 @@ function bind() {
   $$('[data-prev]').forEach(b => b.addEventListener('click', () => go(b.dataset.prev)));
   $('#btnCalc').addEventListener('click', () => go('results'));
   $('#btnRecalc').addEventListener('click', runOptimize);
-  $('#btnApplyOptions').addEventListener('click', () => { updateSplitHint(); runOptimize(); go('results'); });
+  $('#btnApplyOptions').addEventListener('click', async () => {
+    updateSplitHint();
+    await runOptimize();
+    go('output');
+  });
   $('#optSplit').addEventListener('change', updateSplitHint);
   $('#inL').addEventListener('change', updateSplitHint);
   $('#inW').addEventListener('change', updateSplitHint);
