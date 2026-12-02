@@ -432,7 +432,7 @@ function renderModelGrid(c) {
   const grid = $('#modelGrid'); if (!grid) return;
   const hNom = Math.max(20, c.foamT - 0.8);
   grid.replaceChildren();
-  const addCard = (title, desc, geo, file, mat) => {
+  const addCard = (title, desc, geo, file, mat, topView = false) => {
     const canvas = h('div', { class: 'model-canvas' });
     const btn = h('button', { class: 'btn ghost' }, 'Скачать STL');
     btn.addEventListener('click', () => downloadSTL(geo, file));
@@ -446,12 +446,12 @@ function renderModelGrid(c) {
       const k = 20 / max; mesh.scale.setScalar(k);
       const center = box.getCenter(new THREE.Vector3()).multiplyScalar(k);
       mesh.position.copy(center.multiplyScalar(-1));
-      camera.position.set(28, 22, 34); controls.target.set(0, 0, 0);
+      camera.position.set(topView ? 0 : 28, topView ? 46 : 22, topView ? 0.01 : 34); controls.target.set(0, 0, 0);
     }));
   };
   addCard(`Втулка h=${hNom.toFixed(1)} мм`, 'Задаёт зазор между листами при прижиме. Временная оснастка: после сборки снимается. STL — номинал, проверьте по фактической толщине опор.', tubeGeo(22, 11, hNom), `sleeve-h${hNom.toFixed(1)}.stl`, matMetal);
   addCard('Угловой упор', '4 шт. Поднимают нижний лист на нужную высоту и направляют верхний при сборке. После склейки убираются.', lGeo(130, 130, c.height, 12), 'corner-guide.stl', matMetal);
-  if (state.options.split) addCard('Верхняя накладка', 'Стальная пластина 6×160×L стягивает два блока. Только для разборного варианта; отверстия сверлятся по месту.', lGeo(c.L, 160, 6, 6), 'top-plate.stl', matMetal);
+  if (state.options.split) addCard('Верхняя накладка', 'Стальная пластина 6×160×L стягивает два блока. Только для разборного варианта; отверстия сверлятся по месту.', new THREE.BoxGeometry(c.L, 6, 160), 'top-plate.stl', matMetal, true);
   [10.2, 11.2, 12.2].forEach(d => addCard(`Кондуктор Ø${d}`, `Держит сверло перпендикулярно листу. Сменная втулка под сверло ${d === 10.2 ? '10' : d === 11.2 ? '11' : '12'} мм.`, tubeGeo(30, d, 30), `drill-guide-${d}.stl`, matMetal));
 }
 
