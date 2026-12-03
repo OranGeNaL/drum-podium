@@ -212,7 +212,6 @@ function addBox(scene, w, h, d, mat, x, y, z) {
 }
 
 let mainLayerGroups = {};
-let mainPickables = [];
 const mainLayerState = {};
 
 function labelSprite(text, color = '#d0ecff', scale = 2.6) {
@@ -302,7 +301,7 @@ function buildMain3D(c, host) {
     groups.studgrid.add(new THREE.LineSegments(g2, new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: .9 })));
 
     Object.keys(groups).forEach(k => { groups[k].visible = mainLayerState[k] !== false; });
-    mainLayerGroups = groups; mainPickables = pick;
+    mainLayerGroups = groups;
 
     const tip = document.getElementById('tooltip3d');
     const ray = new THREE.Raycaster();
@@ -325,17 +324,29 @@ function buildMain3D(c, host) {
     const r = Math.max(L, W, 120);
     camera.position.set(r, r * 0.9, r * 1.2);
     controls.target.set(0, c.height / 30, 0);
-    return () => { renderer.domElement.removeEventListener('pointermove', move); renderer.domElement.removeEventListener('pointerleave', leave); if (tip) tip.style.display = 'none'; };
+    mainView = { camera, controls, base: camera.position.distanceTo(controls.target) };
+    const z = document.getElementById('mainZoom'); if (z) z.value = '1';
+    const sync = () => syncZoom(mainView, 'mainZoom');
+    controls.addEventListener('change', sync);
+    return () => { controls.removeEventListener('change', sync); renderer.domElement.removeEventListener('pointermove', move); renderer.domElement.removeEventListener('pointerleave', leave); if (tip) tip.style.display = 'none'; };
   });
   $('#modelCaption').textContent = `${c.brand} ${c.gradeName} · ${c.padCount} опор · H ${c.height} мм · fn ${c.fn.toFixed(2)} Гц`;
 }
 
-let cutView = null, splitView = null;
+let mainView = null, cutView = null, splitView = null;
 function zoomView(ref, factor) {
   if (!ref) return;
   const dir = new THREE.Vector3().subVectors(ref.camera.position, ref.controls.target).normalize();
-  ref.camera.position.copy(ref.controls.target).addScaledVector(dir, ref.base * factor);
+  ref.camera.position.copy(ref.controls.target).addScaledVector(dir, ref.base / factor);
   ref.controls.update();
+}
+function syncZoom(ref, id) {
+  if (!ref) return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  const d = ref.camera.position.distanceTo(ref.controls.target);
+  const f = Math.min(2.2, Math.max(0.5, ref.base / d));
+  el.value = f.toFixed(2);
 }
 function dimensionLine(scene, x1, z1, x2, z2, text, color = '#ffd166', y = 0.55) {
   const g = new THREE.BufferGeometry().setFromPoints([
@@ -381,6 +392,7 @@ function buildCut3D(c, host) {
     controls.target.set(0, 0, 0);
     cutView = { camera, controls, base: camera.position.distanceTo(controls.target) };
     const z = document.getElementById('cutZoom'); if (z) z.value = '1';
+    controls.addEventListener('change', () => syncZoom(cutView, 'cutZoom'));
   });
   const sheet = nest?.sheet || c.grade.sheets[0];
   $('#cutCaption').textContent = `Лист ${sheet.w}×${sheet.l}×${c.layerThk} мм · деталей: ${c.pads.length * c.layers} · листов: ${nest?.sheets?.length || 1}. Жёлтые — опоры; светлая плоскость — сам лист.`;
@@ -415,6 +427,7 @@ function buildSplit3D(c, host) {
     controls.target.set(0, 0, 0);
     splitView = { camera, controls, base: camera.position.distanceTo(controls.target) };
     const z = document.getElementById('splitZoom'); if (z) z.value = '1';
+    controls.addEventListener('change', () => syncZoom(splitView, 'splitZoom'));
   });
   $('#splitCaption').textContent = `Два блока: ${Math.round(c.L)} мм длина, рез в зазоре. Сверху — стальная накладка 6×160×${Math.round(c.L)} мм, болты M6 и штифты. Только для разборного варианта.`;
 }
@@ -760,8 +773,17 @@ function bind() {
     if (!confirm('Сбросить проект?')) return;
     localStorage.removeItem(LS); state = structuredClone(defaults); applyStateToUi(); go('intro'); toast('Сброшено');
   });
-  $('#cutZoom').addEventListener('input', e => zoomView(cutView, +e.target.value));
-  $('#splitZoom').addEventListener('input', e => zoomView(splitView, +e.target.value));
+  for (const [id, getRef] of [['mainZoom', () => mainView], ['cutZoom', () => cutView], ['splitZoom', () => splitView]]) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.addEventListener('input', e => zoomView(getRef(), +e.target.value));
+    el.addEventListener('wheel', e => {
+      e.preventDefault();
+      const v = Math.min(2.2, Math.max(0.5, +el.value + (e.deltaY > 0 ? -0.08 : 0.08)));
+      el.value = v.toFixed(2);
+      zoomView(getRef(), v);
+    }, { passive: false });
+  }
   $('#mainLayers').addEventListener('click', e => {
     const b = e.target.closest('button[data-layer3d]'); if (!b) return;
     const k = b.dataset.layer3d;

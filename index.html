@@ -117,7 +117,10 @@
         <button data-out="data">Проект (JSON)</button>
       </div>
       <div class="out active" id="out-model">
-        <div class="viewer" id="main3d"></div>
+        <div class="viewer-shell">
+          <div class="viewer" id="main3d"></div>
+          <div class="zoom-overlay"><label>Масштаб <input type="range" id="mainZoom" min="0.5" max="2.2" step="0.05" value="1"></label></div>
+        </div>
         <div id="tooltip3d" class="tooltip3d"></div>
         <div class="layer-bar" id="mainLayers">
           <button class="on" data-layer3d="top">Верх</button>
@@ -150,13 +153,17 @@
       <div class="out" id="out-cut">
         <h3>Крой листа пены</h3>
         <p class="muted small" id="cutCaption">Лист и раскладка деталей по слоям.</p>
-        <div class="viewer compact" id="cut3d"></div>
-        <div class="zoom-row"><label>Масштаб <input type="range" id="cutZoom" min="0.5" max="2.5" step="0.05" value="1"></label></div>
+        <div class="viewer-shell">
+          <div class="viewer compact" id="cut3d"></div>
+          <div class="zoom-overlay"><label>Масштаб <input type="range" id="cutZoom" min="0.5" max="2.2" step="0.05" value="1"></label></div>
+        </div>
         <div id="splitBlock" style="margin-top:18px">
           <h3>Разборный стык</h3>
           <p class="muted small" id="splitCaption">Два блока, линия реза, верхняя накладка и крепёж.</p>
-          <div class="viewer compact" id="split3d" style="margin-top:12px"></div>
-          <div class="zoom-row"><label>Масштаб <input type="range" id="splitZoom" min="0.5" max="2.5" step="0.05" value="1"></label></div>
+          <div class="viewer-shell">
+            <div class="viewer compact" id="split3d"></div>
+            <div class="zoom-overlay"><label>Масштаб <input type="range" id="splitZoom" min="0.5" max="2.2" step="0.05" value="1"></label></div>
+          </div>
         </div>
         <div id="modelGrid" class="model-grid"></div>
         <div class="row-actions"><button class="btn ghost" id="btnCutSvg">SVG кроя</button><button class="btn ghost" id="btnCutDxf">DXF кроя</button><button class="btn ghost" id="btnCutPrint">Печать кроя</button></div>
