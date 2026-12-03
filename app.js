@@ -459,13 +459,34 @@ function tubeGeo(od, id, h) {
   geo.rotateX(-Math.PI / 2);
   return geo;
 }
-function lGeo(w, d, h, thick) {
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0); shape.lineTo(w, 0); shape.lineTo(w, thick);
-  shape.lineTo(thick, thick); shape.lineTo(thick, d); shape.lineTo(0, d); shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, steps: 1 });
-  geo.rotateX(-Math.PI / 2);
+function mergeGeoms(list) {
+  const geos = list.map(g => g.toNonIndexed());
+  let count = 0;
+  geos.forEach(g => { count += g.attributes.position.count; });
+  const pos = new Float32Array(count * 3), norm = new Float32Array(count * 3);
+  let o = 0;
+  geos.forEach(g => {
+    pos.set(g.attributes.position.array, o * 3);
+    norm.set(g.attributes.normal.array, o * 3);
+    o += g.attributes.position.count;
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
   return geo;
+}
+function cornerStandGeo() {
+  const w = 130, d = 130, baseH = 12, wall = 12, guideH = 200, shelfZ = 110, shelfT = 12, ledge = 45;
+  const boxes = [];
+  const box = (bw, bh, bd, x, y, z) => {
+    const g = new THREE.BoxGeometry(bw, bh, bd); g.translate(x, y, z); boxes.push(g);
+  };
+  box(w, baseH, d, w / 2, baseH / 2, d / 2);                    // основание на полу
+  box(w, guideH, wall, w / 2, guideH / 2, wall / 2);             // стенка вдоль X
+  box(wall, guideH, d, wall / 2, guideH / 2, d / 2);             // стенка вдоль Z
+  box(w, shelfT, ledge, w / 2, shelfZ + shelfT / 2, ledge / 2);  // полка под фанеру
+  box(ledge, shelfT, d, ledge / 2, shelfZ + shelfT / 2, d / 2);  // полка под фанеру
+  return mergeGeoms(boxes);
 }
 function downloadSTL(geo, name) {
   const mesh = new THREE.Mesh(geo);
@@ -502,7 +523,7 @@ function renderModelGrid(c) {
   };
   addCard('Корпус кондуктора', '50×50×30 мм с гнездом Ø16. В него вставляются сменные втулки; корпус прижимается к листу и держит сверло вертикально.', plateWithHole(50, 50, 30, 16), 'drill-guide-body.stl', matMetal, true);
   addCard(`Втулка h=${hNom.toFixed(1)} мм`, 'Задаёт зазор между листами при прижиме. Временная оснастка: после сборки снимается. STL — номинал, проверьте по фактической толщине опор.', tubeGeo(22, 11, hNom), `sleeve-h${hNom.toFixed(1)}.stl`, matMetal);
-  addCard('Угловой упор', '4 шт. Поднимают нижний лист на нужную высоту и направляют верхний при сборке. После склейки убираются.', lGeo(130, 130, c.height, 12), 'corner-guide.stl', matMetal);
+  addCard('Угловой упор-подставка', '4 шт. База 130×130 стоит на полу, полка поднимает нижний лист на 110 мм, стенки 200 мм направляют верхний. После сборки убираются.', cornerStandGeo(), 'corner-stand.stl', matMetal);
   if (state.options.split) addCard('Верхняя накладка', 'Стальная пластина 6×160×L стягивает два блока. Только для разборного варианта; отверстия сверлятся по месту.', new THREE.BoxGeometry(c.L, 6, 160), 'top-plate.stl', matMetal, true);
   [10.2, 11.2, 12.2].forEach(d => addCard(`Кондуктор Ø${d}`, `Держит сверло перпендикулярно листу. Сменная втулка под сверло ${d === 10.2 ? '10' : d === 11.2 ? '11' : '12'} мм.`, tubeGeo(30, d, 30), `drill-guide-${d}.stl`, matMetal));
 }
