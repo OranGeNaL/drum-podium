@@ -459,6 +459,12 @@ function tubeGeo(od, id, h) {
   geo.rotateX(-Math.PI / 2);
   return geo;
 }
+function flangedBushingGeo(id) {
+  const body = tubeGeo(30, id, 30);
+  const flange = tubeGeo(36, id, 4);
+  flange.translate(0, 30, 0);
+  return mergeGeoms([body, flange]);
+}
 function mergeGeoms(list) {
   const geos = list.map(g => g.toNonIndexed());
   let count = 0;
@@ -521,11 +527,11 @@ function renderModelGrid(c) {
       controls.target.set(0, 0, 0);
     }));
   };
-  addCard('Корпус кондуктора', '50×50×30 мм с гнездом Ø16. В него вставляются сменные втулки; корпус прижимается к листу и держит сверло вертикально.', plateWithHole(50, 50, 30, 16), 'drill-guide-body.stl', matMetal, true);
+  addCard('Корпус кондуктора', '50×50×30 мм с отверстием Ø30 под сменную втулку. Фланец втулки Ø36 опирается на корпус; корпус прижимается к листу и держит сверло вертикально.', plateWithHole(50, 50, 30, 30), 'drill-guide-body.stl', matMetal, true);
   addCard(`Втулка h=${hNom.toFixed(1)} мм`, 'Задаёт зазор между листами при прижиме. Временная оснастка: после сборки снимается. STL — номинал, проверьте по фактической толщине опор.', tubeGeo(22, 11, hNom), `sleeve-h${hNom.toFixed(1)}.stl`, matMetal);
   addCard('Угловой упор-подставка', '4 шт. База 130×130 стоит на полу, полка поднимает нижний лист на 110 мм, стенки 200 мм направляют верхний. После сборки убираются.', cornerStandGeo(), 'corner-stand.stl', matMetal);
   if (state.options.split) addCard('Верхняя накладка', 'Стальная пластина 6×160×L стягивает два блока. Только для разборного варианта; отверстия сверлятся по месту.', new THREE.BoxGeometry(c.L, 6, 160), 'top-plate.stl', matMetal, true);
-  [10.2, 11.2, 12.2].forEach(d => addCard(`Кондуктор Ø${d}`, `Держит сверло перпендикулярно листу. Сменная втулка под сверло ${d === 10.2 ? '10' : d === 11.2 ? '11' : '12'} мм.`, tubeGeo(30, d, 30), `drill-guide-${d}.stl`, matMetal));
+  [10.2, 11.2, 12.2].forEach(d => addCard(`Втулка кондуктора Ø${d}`, `Сменная втулка с фланцем Ø36 под сверло ${d === 10.2 ? '10' : d === 11.2 ? '11' : '12'} мм. Вставляется в корпус кондуктора.`, flangedBushingGeo(d), `drill-guide-${d}.stl`, matMetal));
 }
 
 /* ================= План и закупка ================= */
